@@ -1,5 +1,7 @@
 import Head from 'next/head'
 import { useRouter } from 'next/router'
+import SetupChecklist from '../components/SetupChecklist'
+import { markSetup } from '../lib/setup'
 
 // Standalone landing page for newly-accepted members, linked from the
 // acceptance email. Sits behind the same Supabase auth gate as the rest of
@@ -26,6 +28,7 @@ export default function Welcome() {
   // span, never an <a>) for a normal client-side Next.js navigation instead
   // of a full page reload.
   function goToSlack() {
+    markSetup('slack')
     window.open(SLACK_INVITE_URL, '_blank')
   }
 
@@ -134,6 +137,8 @@ export default function Welcome() {
                 Go to the Hub →
               </span>
             </div>
+
+            <SetupChecklist standalone />
           </div>
         </div>
       </div>

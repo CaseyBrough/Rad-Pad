@@ -48,7 +48,7 @@ function AdminApp() {
   else if (view === 'bookings') body = <CallBookingsSection />
   else if (view === 'members') body = <MembersSection intent={intent} clearIntent={clearIntent} />
   else if (view === 'pins') body = <PinsSection intent={intent} clearIntent={clearIntent} />
-  else if (view === 'access') body = <AccessSection />
+  else if (view === 'access') body = <AccessSection intent={intent} clearIntent={clearIntent} />
   else if (CONTENT_KINDS[view]) body = <ContentSection kind={CONTENT_KINDS[view]} intent={intent} clearIntent={clearIntent} go={go} />
 
   return (

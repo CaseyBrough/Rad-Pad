@@ -895,3 +895,19 @@ a.adm-btn { text-decoration: none; }
 .adm-lock-card .adm-brand { padding: 0; }
 .adm-lock-btn { margin-top: 6px; padding: 0; background: none; border: none; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: rgba(216, 212, 232, 0.6); cursor: pointer; text-align: left; }
 .adm-lock-btn:hover { color: var(--pink); }
+
+/* Login Access: activity + invites */
+.adm-access-kpis { margin-bottom: 22px; }
+.adm-access-row { align-items: flex-start; }
+.adm-access-row.picked { border-color: rgba(255, 45, 120, 0.45); background: rgba(255, 45, 120, 0.04); }
+.adm-check { display: flex; align-items: center; padding-top: 3px; cursor: pointer; }
+.adm-check input { width: 16px; height: 16px; accent-color: var(--pink); cursor: pointer; }
+.adm-access-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.adm-access-chips .adm-chip { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-size: 11.5px; }
+.adm-access-actions { align-self: center; }
+.adm-mail-preview { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.adm-mail-subject { padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 500; font-size: 14px; background: rgba(240, 235, 248, 0.03); }
+.adm-mail-preview pre { margin: 0; padding: 14px; max-height: 300px; overflow: auto; white-space: pre-wrap; font-family: var(--font-body); font-size: 13px; line-height: 1.55; color: var(--muted); }
+.adm-email-toggle { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: var(--text); cursor: pointer; }
+.adm-email-toggle input { width: 16px; height: 16px; accent-color: var(--pink); }
+@media (max-width: 860px) { .adm-access-actions { width: 100%; justify-content: flex-end; } }

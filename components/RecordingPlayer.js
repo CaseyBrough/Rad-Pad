@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { ytId, ytEmbed, ytWatch } from '../lib/youtube'
 import { toast } from './Toaster'
+import { markSetup } from '../lib/setup'
 
 // In-hub player: the call plays right here (YouTube, privacy-friendly embed),
 // with the full "what we covered" description and prev/next through the list.
@@ -9,6 +10,8 @@ export default function RecordingPlayer({ rec, onClose, onPrev, onNext, typeClas
   const handlers = useRef({})
   handlers.current = { onClose, onPrev, onNext }
   const id = ytId(rec.video_url)
+
+  useEffect(() => { markSetup('watched') }, [])
 
   useEffect(() => {
     const onKey = e => {

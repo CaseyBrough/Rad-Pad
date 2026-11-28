@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase'
 import { useNewCounts, summarizeNew } from '../lib/newSince'
 import { eventSpan, formatInViewerZone, calendarDaysUntil, isNotice } from '../lib/calendar'
 import ReferralCard from '../components/ReferralCard'
+import SetupChecklist from '../components/SetupChecklist'
 import { durationMinutes } from '../lib/youtube'
 import { callTypeTag } from '../lib/callTypes'
 
@@ -105,6 +106,8 @@ export default function Home() {
           </span>
         </div>
       )}
+
+      <SetupChecklist />
 
       <div className="home-grid">
         {/* UP NEXT */}

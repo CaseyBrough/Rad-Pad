@@ -30,6 +30,15 @@ function initialsOf(name = '') {
   return ((parts[0]?.[0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?'
 }
 
+
+// The signed-in member's email, saved privately on the submission so the hub
+// knows it is theirs (other members can't read it).
+async function myEmail() {
+  try { const { data } = await supabase.auth.getSession(); return data?.session?.user?.email || null } catch { return null }
+}
+
+const MEMBER_COLS = 'id,name,location,specialty,bio,website,linkedin,photo_url,approved,created_at,instagram'
+
 export default function Directory() {
   const router = useRouter()
   const [members, setMembers] = useState([])
@@ -49,11 +58,25 @@ export default function Directory() {
     if (router.isReady && typeof router.query.q === 'string') setSearch(router.query.q)
   }, [router.isReady, router.query.q])
 
+  // /directory?add=1 (from the setup checklist) opens the form, name filled in.
+  useEffect(() => {
+    if (!router.isReady || router.query.add !== '1') return
+    router.replace('/directory', undefined, { shallow: true })
+    supabase.rpc('my_setup').then(({ data }) => {
+      if (data?.has_profile) {
+        toast(data.profile_approved ? 'You already have a Directory profile.' : 'Your profile is in, waiting for approval.')
+        return
+      }
+      if (data?.name) setForm(f => (f.name ? f : { ...f, name: data.name }))
+      setShowForm(true)
+    }, () => setShowForm(true))
+  }, [router.isReady, router.query.add]) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     async function load() {
       const { data } = await supabase
         .from('members')
-        .select('*')
+        .select(MEMBER_COLS)
         .eq('approved', true)
         .order('created_at', { ascending: false })
       setMembers(data || [])
@@ -103,7 +126,8 @@ export default function Directory() {
       return url
     }
     const cleanedForm = { ...form, website: ensureHttps(form.website), linkedin: ensureHttps(form.linkedin), instagram: ensureHttps(form.instagram) }
-    const { error: insertError } = await supabase.from('members').insert([{ ...cleanedForm, photo_url, approved: false }])
+    const owner_email = await myEmail()
+    const { error: insertError } = await supabase.from('members').insert([{ ...cleanedForm, photo_url, approved: false, ...(owner_email ? { owner_email } : {}) }])
     if (insertError) { setError('Submission failed. Try again.'); setSaving(false); return }
     setSaving(false)
     setShowForm(false)
