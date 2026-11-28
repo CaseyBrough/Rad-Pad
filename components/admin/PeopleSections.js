@@ -241,6 +241,8 @@ export function AccessSection({ intent, clearIntent }) {
   const [preview, setPreview] = useState(null)
   const [importing, setImporting] = useState(false)
   const [revoking, setRevoking] = useState(null)
+  const [noting, setNoting] = useState(null) // { id, name, referred_by, admin_notes }
+  const [savingNote, setSavingNote] = useState(false)
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('admin_member_activity', { k: getAdminKey() })
@@ -254,7 +256,31 @@ export function AccessSection({ intent, clearIntent }) {
   const live = rows.filter(r => !isHidden('authorized_emails', r.id))
   const counts = Object.fromEntries(ACCESS_FILTERS.map(f => [f.id, live.filter(f.test).length]))
   const active = ACCESS_FILTERS.find(f => f.id === filter)
-  const visible = live.filter(active.test).filter(r => matches(query, r.name, r.email))
+  const visible = live.filter(active.test).filter(r => matches(query, r.name, r.email, r.referred_by, r.admin_notes, r.specialty))
+
+  // Who brings in the most people (from "referred by" on approved applications or typed in Notes).
+  const referrers = useMemo(() => {
+    const m = new Map()
+    live.forEach(r => {
+      const who = String(r.referred_by || '').trim()
+      if (!who) return
+      const key = who.toLowerCase()
+      const cur = m.get(key) || { name: who, n: 0, active: 0 }
+      cur.n++
+      if (r.last_sign_in) cur.active++
+      m.set(key, cur)
+    })
+    return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).slice(0, 8)
+  }, [live])
+
+  async function saveNote() {
+    setSavingNote(true)
+    const { error } = await supabase.from('authorized_emails').update({ referred_by: noting.referred_by.trim() || null, admin_notes: noting.admin_notes.trim() || null }).eq('id', noting.id)
+    setSavingNote(false)
+    if (error) { toast(`Couldn't save: ${error.message}`, { type: 'error', duration: 6000 }); return }
+    toast('Notes saved')
+    setNoting(null); load()
+  }
   const signedIn = live.length - counts.never
 
   const toggle = em => setSelected(s => { const n = new Set(s); n.has(em) ? n.delete(em) : n.add(em); return n })
@@ -323,6 +349,16 @@ export function AccessSection({ intent, clearIntent }) {
         </div>
       )}
 
+      {!loading && referrers.length > 0 && (
+        <div className="adm-card" style={{ marginBottom: 14 }}>
+          <h2>Top referrers</h2>
+          <p>Who brought people in, and how many of them have signed in.</p>
+          <div className="adm-referrers">
+            {referrers.map(r => <span key={r.name}>{r.name}<b>{r.n}</b>{r.n > 0 && <small style={{ color: 'var(--muted)', marginLeft: 6 }}>{r.active} active</small>}</span>)}
+          </div>
+        </div>
+      )}
+
       {loading ? <Loading /> : live.length === 0 ? (
         <EmptyState title="No one has access yet">Add an email below.</EmptyState>
       ) : (
@@ -354,10 +390,15 @@ export function AccessSection({ intent, clearIntent }) {
                         : <span className="adm-chip pink">Never signed in</span>}
                       <span className={`adm-chip${r.profile === 'live' ? ' cyan' : ''}`}>{r.profile === 'live' ? 'Profile' : r.profile === 'pending' ? 'Profile pending' : 'No profile'}</span>
                       <span className={`adm-chip${r.pin === 'live' ? ' cyan' : ''}`}>{r.pin === 'live' ? 'On the map' : r.pin === 'pending' ? 'Pin pending' : 'No pin'}</span>
+                      {r.specialty && <span className="adm-chip">{r.specialty}</span>}
+                      {r.calls_watched > 0 && <span className="adm-chip cyan">{r.calls_watched} call{r.calls_watched === 1 ? '' : 's'} opened</span>}
+                      {r.referred_by && <span className="adm-chip">Referred by {r.referred_by}</span>}
                       {r.invite_count > 0 && <span className="adm-chip">Invited {r.invite_count > 1 ? `${r.invite_count}x, last ` : ''}{ago(r.last_invited)}</span>}
                     </div>
+                    {r.admin_notes && <div className="adm-row-note">{r.admin_notes}</div>}
                   </div>
                   <div className="adm-row-actions adm-access-actions">
+                    <button className="adm-btn sm" onClick={() => setNoting({ id: r.id, name: r.name || r.email, referred_by: r.referred_by || '', admin_notes: r.admin_notes || '' })}>Notes</button>
                     <button className="adm-btn cyan sm" onClick={() => setInviting({ emails: [r.email] })}>{r.invite_count > 0 ? 'Invite again' : 'Invite'}</button>
                     <button className="adm-btn sm" onClick={() => setRevoking(r)}>Revoke…</button>
                     <button className="adm-btn danger sm" onClick={() => deleteWithUndo({ table: 'authorized_emails', id: r.id, label: r.email, onDone: load })}>Remove</button>
@@ -407,6 +448,20 @@ export function AccessSection({ intent, clearIntent }) {
           </>
         )}
       </details>
+
+      {noting && (
+        <SidePanel title={`Notes · ${noting.name}`} onClose={() => setNoting(null)} onSubmit={saveNote} saving={savingNote} submitLabel="Save notes">
+          <p className="adm-sub" style={{ marginTop: 0 }}>Only you see these. Members never do.</p>
+          <div className="form-group" style={{ marginTop: 12 }}>
+            <label className="form-label" htmlFor="note-ref">Referred by</label>
+            <input id="note-ref" className="form-input" value={noting.referred_by} onChange={e => setNoting(n => ({ ...n, referred_by: e.target.value }))} placeholder="Who brought them in" />
+          </div>
+          <div className="form-group" style={{ marginTop: 12 }}>
+            <label className="form-label" htmlFor="note-text">Notes</label>
+            <textarea id="note-text" className="form-textarea" style={{ minHeight: 160 }} value={noting.admin_notes} onChange={e => setNoting(n => ({ ...n, admin_notes: e.target.value }))} placeholder="What they shoot, how they found us, what they want from the group…" />
+          </div>
+        </SidePanel>
+      )}
 
       {revoking && <RevokePanel row={revoking} onClose={() => setRevoking(null)} onDone={load} />}
 

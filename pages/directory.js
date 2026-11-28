@@ -72,6 +72,23 @@ export default function Directory() {
     }, () => setShowForm(true))
   }, [router.isReady, router.query.add]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Approved applicants: the form starts filled in from their application.
+  const [drafted, setDrafted] = useState(false)
+  useEffect(() => {
+    if (!showForm || drafted) return
+    setDrafted(true)
+    supabase.rpc('my_profile_draft').then(({ data }) => {
+      if (!data) return
+      const firstLine = String(data.bio || '').split(/(?<=[.!?])\s/)[0].slice(0, 160)
+      setForm(f => ({
+        ...f,
+        location: f.location || data.location || '',
+        website: f.website || data.website || '',
+        bio: f.bio || firstLine,
+      }))
+    }, () => {})
+  }, [showForm, drafted])
+
   useEffect(() => {
     async function load() {
       const { data } = await supabase

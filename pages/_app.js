@@ -3,7 +3,7 @@ import { useRouter } from 'next/router'
 import '../styles/globals.css'
 import '../styles/admin.css'
 import { supabase } from '../lib/supabase'
-import { hasStoredSession, noteGateExit, withTimeout, consumeExplicitLogout } from '../lib/gate'
+import { hasStoredSession, noteGateExit, withTimeout, consumeExplicitLogout, saveReturnTo, takeReturnTo } from '../lib/gate'
 
 // /login has its own form, no gate needed.
 // /newmemberintake is the application form for referred people, who by
@@ -87,6 +87,8 @@ export default function App({ Component, pageProps }) {
 
     function toLogin(reason) {
       noteGateExit(reason, router.pathname, hadSession)
+      // Remember a shared link (not for a deliberate log out) so sign-in lands back on it.
+      if (reason !== 'logout') saveReturnTo(router.asPath)
       set('denied')
       router.replace('/login')
     }
@@ -103,7 +105,11 @@ export default function App({ Component, pageProps }) {
           await sleep(1500 * (round + 1))
         }
         if (!active) return
-        if (result.status === 'ok') set('ok')
+        if (result.status === 'ok') {
+          set('ok')
+          // Just signed in from the email link (lands on Home): go to the page they were sent.
+          if (router.pathname === '/') { const back = takeReturnTo(); if (back) router.replace(back) }
+        }
         else if (result.status === 'login') toLogin(result.reason)
         else if (!silent) {
           // Still can't tell. Nobody who was never signed in gets here

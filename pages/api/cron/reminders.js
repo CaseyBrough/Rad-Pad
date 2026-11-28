@@ -11,6 +11,9 @@ export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' })
 
+  // The weekly call template keeps the next few weeks on the Calendar.
+  const { data: weekly, error: weeklyError } = await supabase.rpc('cron_weekly_calls', { k: secret })
+
   const { data: due, error } = await supabase.rpc('reminder_due', { k: secret })
   if (error) return res.status(500).json({ error: error.message })
 
@@ -29,5 +32,5 @@ export default async function handler(req, res) {
     await supabase.rpc('reminder_mark', { k: secret, p_event: ev.id })
     results.push({ event: ev.id, sent: going.length })
   }
-  return res.status(200).json({ ok: true, results })
+  return res.status(200).json({ ok: true, results, weekly: weeklyError ? { error: weeklyError.message } : weekly })
 }

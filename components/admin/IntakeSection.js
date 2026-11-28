@@ -40,6 +40,7 @@ export default function IntakeSection() {
   const [query, setQuery] = useState('')
   const [panel, setPanel] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [approving, setApproving] = useState(false)
 
   const stored = () => { try { return sessionStorage.getItem(STORE) || '' } catch { return '' } }
   const remember = k => { try { k ? sessionStorage.setItem(STORE, k) : sessionStorage.removeItem(STORE) } catch {} }
@@ -114,6 +115,23 @@ export default function IntakeSection() {
     load(stored())
   }
 
+  // One click: login list (with who referred them), live map pin, welcome email.
+  // Their Directory form then starts filled in from this application.
+  async function approve() {
+    const row = panel.row
+    if (!window.confirm(`Approve ${fullName(row)}? They go on the login list, get a map pin, and are emailed a welcome with the sign-in link.`)) return
+    setApproving(true)
+    const { data, error } = await supabase.rpc('admin_intake_approve', { k: stored(), row_id: row.id })
+    if (error) { setApproving(false); toast(`Couldn't approve: ${error.message}`, { type: 'error', duration: 7000 }); return }
+    const r = await fetch('/api/send-invites', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: stored(), emails: [data.email] }) })
+    const j = await r.json().catch(() => ({}))
+    setApproving(false)
+    if (r.ok) toast(`${data.name} is in: on the login list${data.pin ? ', on the map' : ''}, welcome email sent`)
+    else toast(`${data.name} is on the login list${data.pin ? ' and the map' : ''}, but the welcome email didn’t go out: ${j.error === 'not-configured' ? 'email isn’t set up on this deployment' : j.detail || j.error || r.status}. Use Invite under Login Access.`, { type: 'error', duration: 10000 })
+    setPanel(null)
+    load(stored())
+  }
+
   async function remove() {
     const row = panel.row
     if (!window.confirm(`Delete ${fullName(row)}’s application? This can’t be undone.`)) return
@@ -130,7 +148,7 @@ export default function IntakeSection() {
     [items, filter, query],
   )
 
-  const header = <PageHeader title="New Applications" sub="Submissions from theradpad.org/newmemberintake. Review them here, then add approved people under Login Access." />
+  const header = <PageHeader title="New Applications" sub="Submissions from theradpad.org/newmemberintake. Read each one, then approve it in one click." />
 
   if (phase === 'loading') return <>{header}<Loading /></>
 
@@ -167,7 +185,7 @@ export default function IntakeSection() {
 
   return (
     <>
-      <PageHeader title="New Applications" sub="Submissions from theradpad.org/newmemberintake. Review them here, then add approved people under Login Access.">
+      <PageHeader title="New Applications" sub="Submissions from theradpad.org/newmemberintake. Read each one, then approve it in one click.">
         <button className="adm-btn sm" onClick={lock}>Lock</button>
       </PageHeader>
 
@@ -192,6 +210,7 @@ export default function IntakeSection() {
                   </div>
                   <div className="adm-row-actions">
                     {r.status === 'new' && <span className="adm-badge">New</span>}
+                    {r.status === 'approved' && <span className="adm-chip cyan">Approved</span>}
                     <button className="adm-btn cyan sm" onClick={e => { e.stopPropagation(); setPanel({ row: r }) }}>Read</button>
                   </div>
                 </div>
@@ -209,6 +228,15 @@ export default function IntakeSection() {
           saving={saving}
           submitLabel={panel.row.status === 'new' ? 'Mark reviewed' : 'Mark as new'}
         >
+          {panel.row.status === 'approved' ? (
+            <div className="adm-card ok" style={{ marginTop: 0, marginBottom: 14 }}><p style={{ color: 'var(--cyan)' }}>Approved. They’re on the login list; find them under Login Access.</p></div>
+          ) : (
+            <div className="adm-card ok" style={{ marginTop: 0, marginBottom: 14 }}>
+              <h2>Let them in</h2>
+              <p>Adds them to the login list (with who referred them), puts their pin on the map, and emails a welcome with the sign-in link. Their Directory form starts filled in from this application.</p>
+              <button type="button" className="adm-btn primary" style={{ marginTop: 12 }} disabled={approving} onClick={approve}>{approving ? 'Approving…' : 'Approve and send welcome'}</button>
+            </div>
+          )}
           <div className="adm-card" style={{ marginTop: 0 }}>
             {[
               ['Email', panel.row.email],

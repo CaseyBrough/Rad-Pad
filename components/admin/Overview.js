@@ -6,6 +6,7 @@ import { hasDate, isNotice, eventSpan, calendarDaysUntil, CALL_WEEKDAYS } from '
 import { callTypeDot } from '../../lib/callTypes'
 import { ytId, ytThumb, durationMinutes, formatHours } from '../../lib/youtube'
 import { fmtDay, todayKey, dateKey } from './dates'
+import PageStats from './PageStats'
 
 const KIND = {
   recordings: { noun: 'Recording', icon: 'recording', view: 'recordings', label: r => r.title },
@@ -279,6 +280,8 @@ export default function Overview({ go }) {
           </button>
         ))}
       </div>
+
+      <PageStats go={go} />
 
       {/* Row 3: what to fix, and what's new. */}
       <div className="adm-section adm-ov-bottom">

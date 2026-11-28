@@ -58,12 +58,29 @@ function Skeleton() {
   )
 }
 
+// Google Docs / Sheets / Slides: "Make a copy" opens Google's copy screen, so the
+// member gets their own editable version and the original stays clean.
+export function copyUrl(url) {
+  const m = String(url || '').match(/^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([\w-]+)/)
+  return m ? `https://docs.google.com/${m[1]}/d/${m[2]}/copy` : null
+}
+
 function Actions({ res }) {
   if (!res.file_url) return null
+  const copy = copyUrl(res.file_url)
   return (
     <div className="rs-actions">
-      <a className="btn pink sm" href={res.file_url} target="_blank" rel="noopener noreferrer">Open ↗</a>
-      <button type="button" className="btn sm" onClick={() => copyLink(res.file_url)}>Copy link</button>
+      {copy ? (
+        <>
+          <a className="btn pink sm" href={copy} target="_blank" rel="noopener noreferrer">Make a copy ↗</a>
+          <a className="btn sm" href={res.file_url} target="_blank" rel="noopener noreferrer">Preview</a>
+        </>
+      ) : (
+        <>
+          <a className="btn pink sm" href={res.file_url} target="_blank" rel="noopener noreferrer">Open ↗</a>
+          <button type="button" className="btn sm" onClick={() => copyLink(res.file_url)}>Copy link</button>
+        </>
+      )}
     </div>
   )
 }
@@ -143,9 +160,12 @@ export default function Resources() {
     return matchFilter && matchSearch
   })
 
-  const showFeature = filter === 'All' && !q && visible.length >= 3
-  const feature = showFeature ? visible[0] : null
-  const rest = showFeature ? visible.slice(1) : visible
+  // On the main view, templates get their own shelf at the top.
+  const shelf = filter === 'All' && !q ? visible.filter(r => r.category === 'Templates') : []
+  const others = shelf.length ? visible.filter(r => r.category !== 'Templates') : visible
+  const showFeature = filter === 'All' && !q && others.length >= 3
+  const feature = showFeature ? others[0] : null
+  const rest = showFeature ? others.slice(1) : others
 
   return (
     <Layout>
@@ -169,6 +189,17 @@ export default function Resources() {
         <div className="empty">{resources.length === 0 ? 'Nothing here yet — new guides land after each skills call.' : 'No resources match that search.'}</div>
       ) : (
         <>
+          {shelf.length > 0 && (
+            <section className="rs-shelf" aria-label="Template library">
+              <div className="rs-shelf-head">
+                <div className="lib-eyebrow cyan"><span className="dot" />Template library · {shelf.length}</div>
+                <p>Contracts, proposals, shot lists and more. Make a copy and make it yours.</p>
+              </div>
+              <div className="rs-grid">
+                {shelf.map(res => <Card key={res.id} res={res} isNew={isNewSince(res.created_at, seenSnapshot)} />)}
+              </div>
+            </section>
+          )}
           {feature && <Featured res={feature} isNew={isNewSince(feature.created_at, seenSnapshot)} />}
           {rest.length > 0 && (
             <div className="rs-grid">
