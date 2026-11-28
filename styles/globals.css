@@ -1787,3 +1787,4 @@ button.btn-join { border: 0; font: inherit; font-family: var(--font-mono); font-
 .rs-shelf { margin-bottom: 28px; padding: 18px; border: 1px solid rgba(0, 245, 228, 0.22); border-radius: 16px; background: rgba(0, 245, 228, 0.03); }
 .rs-shelf-head { margin-bottom: 14px; }
 .rs-shelf-head p { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.gig-empty a { color: var(--cyan); }

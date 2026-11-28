@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { supabase } from '../lib/supabase'
 import { markExplicitLogout } from '../lib/gate'
+import { useFlags } from '../lib/features'
 import { NEW_SECTIONS, useNewCounts, markSeen } from '../lib/newSince'
 import Toaster from './Toaster'
 import CommandPalette from './CommandPalette'
@@ -70,6 +71,7 @@ function useLogView(pathname, query, isReady) {
 export default function Layout({ children }) {
   const { pathname, query, isReady } = useRouter()
   useLogView(pathname, query, isReady)
+  const flags = useFlags()
   const [mobileOpen, setMobileOpen] = useState(false)
 
   // "New since your last visit" counts for the nav. The section you're on reads
@@ -132,7 +134,7 @@ export default function Layout({ children }) {
           <kbd>⌘K</kbd>
         </button>
         <nav>
-          {NAV.map(({ href, label, icon }) => {
+          {NAV.filter(n => n.href !== '/ask' || flags?.ask).map(({ href, label, icon }) => {
             const n = newCounts?.[NEW_SECTIONS[href]?.key] || 0
             return (
               <Link

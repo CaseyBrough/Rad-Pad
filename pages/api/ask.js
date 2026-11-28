@@ -16,6 +16,9 @@ export default async function handler(req, res) {
   if (!member) return res.status(401).json({ error: 'sign-in' })
   const question = String(req.body?.question || '').trim()
   if (question.length < 4 || question.length > 500) return res.status(400).json({ error: 'bad-question', detail: 'Ask a question between 4 and 500 characters.' })
+  // Paused from the admin: refuse before anything is sent to Claude (no cost).
+  const { data: flags } = await supabase.rpc('feature_flags')
+  if (!flags?.ask) return res.status(503).json({ error: 'paused', detail: 'Ask the Pad is paused for now.' })
   if (!process.env.ANTHROPIC_API_KEY || !process.env.CRON_SECRET) return res.status(503).json({ error: 'not-configured' })
 
   const { data: used } = await supabase.rpc('ask_used_today', { k: process.env.CRON_SECRET, p_email: member.email })
