@@ -29,6 +29,18 @@ export default function CommunitySection() {
 
   useEffect(() => { TABS.forEach(t => load(t.id)) }, [load])
 
+  // Ask the Pad on/off. Each question costs about $0.08–0.15 in Claude usage.
+  const [askOn, setAskOn] = useState(null)
+  useEffect(() => {
+    supabase.from('site_settings').select('key,value').eq('key', 'ask_enabled').maybeSingle().then(({ data }) => setAskOn(data?.value === 'true'))
+  }, [])
+  async function setAsk(on) {
+    const { error } = await supabase.from('site_settings').upsert([{ key: 'ask_enabled', value: on ? 'true' : 'false' }])
+    if (error) { toast(`Couldn't change it: ${error.message}`, { type: 'error', duration: 6000 }); return }
+    setAskOn(on)
+    toast(on ? 'Ask the Pad is on for members' : 'Ask the Pad is paused')
+  }
+
   async function act(fn, args, note, t) {
     const { error } = await supabase.rpc(fn, { k: getAdminKey(), ...args })
     if (error) { toast(`Couldn't update: ${error.message}`, { type: 'error', duration: 6000 }); return }
@@ -50,6 +62,20 @@ export default function CommunitySection() {
         ))}
         <div style={{ flex: 1, minWidth: 180 }}><SearchBox value={q} onChange={setQ} placeholder="Search" /></div>
       </div>
+
+      {tab === 'asks' && askOn !== null && (
+        <div className={`adm-card${askOn ? ' ok' : ''}`} style={{ marginBottom: 14 }}>
+          <div className="adm-weekly-head">
+            <div>
+              <h2>Ask the Pad is {askOn ? 'on' : 'paused'}</h2>
+              <p>{askOn
+                ? 'Members see it in the menu and on Home. Each question costs about $0.08–0.15 in Claude usage (up to 15 per member a day).'
+                : 'Hidden from the menu and Home, and the server refuses questions, so it costs nothing. Turn it on any time.'}</p>
+            </div>
+            <button className={`adm-btn${askOn ? '' : ' primary'}`} onClick={() => setAsk(!askOn)}>{askOn ? 'Pause it' : 'Turn it on'}</button>
+          </div>
+        </div>
+      )}
 
       {!rows[tab] ? <Loading /> : list.length === 0 ? (
         <EmptyState title={q ? 'Nothing matches' : tab === 'gigs' ? 'No gigs yet' : tab === 'wins' ? 'No wins yet' : 'No questions yet'}>

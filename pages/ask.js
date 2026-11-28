@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import Layout from '../components/Layout'
 import { memberAuthHeader } from '../lib/memberAuth'
+import { useFlags } from '../lib/features'
 
 const EXAMPLES = [
   'How do members price raw footage buyouts?',
@@ -35,6 +36,7 @@ export default function Ask() {
   const [busy, setBusy] = useState(false)
   const [thread, setThread] = useState([]) // [{ q, answer, sources, error }]
   const [left, setLeft] = useState(null)
+  const flags = useFlags()
 
   async function ask(question) {
     const text = (question ?? q).trim()
@@ -57,6 +59,13 @@ export default function Ask() {
       <div className="section-label">Ask the Pad</div>
       <div className="section-title">Ask anything we’ve covered</div>
       <p className="section-desc">Answers come from every recorded call, with links to the exact moment so you can hear it straight from the member who said it.</p>
+
+      {flags && !flags.ask ? (
+        <div className="gig-empty" style={{ marginTop: 8 }}>
+          <b>Ask the Pad is paused for now.</b>
+          <span>Search the <Link href="/recordings">recordings</Link> by topic, or bring your question to the next call.</span>
+        </div>
+      ) : (<>
 
       <form className="ask-box" onSubmit={e => { e.preventDefault(); ask() }}>
         <textarea className="form-textarea" value={q} onChange={e => setQ(e.target.value)} maxLength={500} placeholder="e.g. How do members handle scope creep?"
@@ -95,6 +104,7 @@ export default function Ask() {
           </article>
         ))}
       </div>
+      </>)}
     </Layout>
   )
 }

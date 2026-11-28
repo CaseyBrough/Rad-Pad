@@ -12,6 +12,7 @@ import ReferralCard from '../components/ReferralCard'
 import SetupChecklist from '../components/SetupChecklist'
 import CallSocial from '../components/CallSocial'
 import WinsWall from '../components/WinsWall'
+import { useFlags } from '../lib/features'
 import { durationMinutes } from '../lib/youtube'
 import { callTypeTag } from '../lib/callTypes'
 
@@ -26,6 +27,7 @@ function relativeDay(ms, now) {
 
 export default function Home() {
   const now = useNow(30000)
+  const flags = useFlags()
   const whatsNew = summarizeNew(useNewCounts(null))
   const [recordings, setRecordings] = useState([])
   const [events, setEvents] = useState([])
@@ -91,7 +93,7 @@ export default function Home() {
         <div className="section-label">Members Hub</div>
         <h1 className="home-greeting">Welcome back.</h1>
         <p className="home-sub">{subline}</p>
-        <Link href="/ask" className="home-ask">Ask the Pad: <span>“How do members price raw footage?”</span> →</Link>
+        {flags?.ask && <Link href="/ask" className="home-ask">Ask the Pad: <span>“How do members price raw footage?”</span> →</Link>}
         <button type="button" className="home-search" onClick={() => window.dispatchEvent(new Event('radpad:open-search'))}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
           <span>Search calls, people, resources…</span>
