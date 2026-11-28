@@ -31,6 +31,7 @@ export const NAV = [
     items: [
       { id: 'members', label: 'Members', icon: 'member' },
       { id: 'pins', label: 'Map Pins', icon: 'pin' },
+      { id: 'community', label: 'Community', icon: 'announce' },
       { id: 'access', label: 'Login Access', icon: 'key', quiet: 'access' },
     ],
   },

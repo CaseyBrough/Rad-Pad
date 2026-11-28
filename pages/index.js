@@ -11,6 +11,7 @@ import { eventSpan, formatInViewerZone, calendarDaysUntil, isNotice } from '../l
 import ReferralCard from '../components/ReferralCard'
 import SetupChecklist from '../components/SetupChecklist'
 import CallSocial from '../components/CallSocial'
+import WinsWall from '../components/WinsWall'
 import { durationMinutes } from '../lib/youtube'
 import { callTypeTag } from '../lib/callTypes'
 
@@ -40,7 +41,7 @@ export default function Home() {
       const y = new Date(Date.now() - 86400000)
       const since = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`
       const head = (table, apply) => {
-        let q = supabase.from(table).select('*', { count: 'exact', head: true })
+        let q = supabase.from(table).select('id', { count: 'exact', head: true }) // 'id', not '*': owner_email is column-locked
         if (apply) q = apply(q)
         return q.then(r => r.count || 0)
       }
@@ -90,6 +91,7 @@ export default function Home() {
         <div className="section-label">Members Hub</div>
         <h1 className="home-greeting">Welcome back.</h1>
         <p className="home-sub">{subline}</p>
+        <Link href="/ask" className="home-ask">Ask the Pad: <span>“How do members price raw footage?”</span> →</Link>
         <button type="button" className="home-search" onClick={() => window.dispatchEvent(new Event('radpad:open-search'))}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
           <span>Search calls, people, resources…</span>
@@ -223,6 +225,8 @@ export default function Home() {
           )}
         </section>
       </div>
+
+      <WinsWall />
 
       <ReferralCard />
 
