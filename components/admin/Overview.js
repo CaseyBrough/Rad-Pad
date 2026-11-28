@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { supabase } from '../../lib/supabase'
+import { adminDb as supabase } from './adminDb'
 import { useAdmin } from './AdminContext'
 import { Icon, PageHeader } from './ui'
 import { hasDate, isNotice, eventSpan, calendarDaysUntil, CALL_WEEKDAYS } from '../../lib/calendar'

@@ -23,11 +23,14 @@ export default function Login() {
     setStatus('checking')
     setError('')
 
-    const { data: match } = await supabase
-      .from('authorized_emails')
-      .select('email')
-      .eq('email', clean)
-      .maybeSingle()
+    // Asks the database yes/no; the login list itself is not readable without signing in.
+    const { data: match, error: checkError } = await supabase.rpc('email_is_authorized', { p_email: clean })
+
+    if (checkError) {
+      setStatus('error')
+      setError(checkError.message)
+      return
+    }
 
     if (!match) {
       setStatus('not-approved')

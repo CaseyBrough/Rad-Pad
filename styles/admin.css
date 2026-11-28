@@ -888,3 +888,10 @@ a.adm-btn { text-decoration: none; }
   .adm-fix .adm-btn { margin-left: 40px; }
   .adm-after-item b { width: 76px; }
 }
+
+/* Admin passphrase screen */
+.adm-lock { align-items: center; justify-content: center; padding: 24px 16px; }
+.adm-lock-card { width: min(420px, 100%); padding: 28px; }
+.adm-lock-card .adm-brand { padding: 0; }
+.adm-lock-btn { margin-top: 6px; padding: 0; background: none; border: none; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: rgba(216, 212, 232, 0.6); cursor: pointer; text-align: left; }
+.adm-lock-btn:hover { color: var(--pink); }

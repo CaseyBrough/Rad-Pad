@@ -56,7 +56,8 @@ export default async function handler(req, res) {
   const reply_to = process.env.EMAIL_REPLY_TO || 'hello@theradpad.org'
   let emailed = false
   if (decision === 'approved') {
-    const { data: ev } = await supabase.from('events').select('*').eq('id', r.event_id).maybeSingle()
+    const { data: all } = await supabase.rpc('admin_rows', { k, p_table: 'events' })
+    const ev = Array.isArray(all) ? all.find(e => e.id === r.event_id) : null
     const event = ev || { title: r.title, event_date: r.event_date }
     const mail = callApprovedEmail(r, event)
     emailed = await sendEmail({
