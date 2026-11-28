@@ -932,3 +932,16 @@ a.adm-btn { text-decoration: none; }
 .adm-digest-preview { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #0D0A0E; }
 .adm-digest-preview iframe { display: block; width: 100%; height: 78vh; border: 0; background: #0D0A0E; }
 @media (max-width: 960px) { .adm-digest { grid-template-columns: 1fr; } }
+
+/* Community moderation */
+.adm-comm-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.adm-comm-list { display: flex; flex-direction: column; gap: 10px; }
+.adm-comm-row { display: flex; align-items: flex-start; gap: 16px; }
+.adm-comm-row.dim { opacity: 0.55; }
+.adm-comm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.adm-comm-main b { font-size: 15px; font-weight: 500; color: var(--text); }
+.adm-comm-main p { color: rgba(216, 212, 232, 0.9); white-space: pre-wrap; }
+.adm-comm-main small { font-size: 12px; color: var(--muted); }
+.adm-comm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.adm-comm-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+@media (max-width: 640px) { .adm-comm-row { flex-direction: column; } .adm-comm-actions { flex-direction: row; } }

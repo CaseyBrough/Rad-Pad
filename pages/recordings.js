@@ -236,6 +236,7 @@ export default function Recordings() {
 
       {playing && (
         <RecordingPlayer
+          startAt={router.query.t}
           rec={playing}
           typeClass={getTypeColor(playing.call_type)}
           onClose={close}

@@ -19,6 +19,10 @@ const NAV = [
     icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 3h12M2 6h8M2 9h10M2 12h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
   },
   {
+    href: '/ask', label: 'Ask the Pad',
+    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2v-7z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M6.6 6.2a1.5 1.5 0 112 1.4c-.4.2-.6.5-.6.9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
+  },
+  {
     href: '/resources', label: 'Resources',
     icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="14" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5 6h6M5 9h6M5 12h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
   },
@@ -37,6 +41,14 @@ const NAV = [
   {
     href: '/map', label: 'Map',
     icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 14s5-4.5 5-8.5A5 5 0 003 5.5C3 9.5 8 14 8 14z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><circle cx="8" cy="5.5" r="1.6" stroke="currentColor" strokeWidth="1.3"/></svg>
+  },
+  {
+    href: '/gigs', label: 'Gig Board',
+    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="5" width="12" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M6 5V3.5A1 1 0 017 2.5h2a1 1 0 011 1V5M2 9h12" stroke="currentColor" strokeWidth="1.3"/></svg>
+  },
+  {
+    href: '/pricing', label: 'Pricing',
+    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 13V8M8 13V3M13 13V6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
   },
   {
     href: '/links', label: 'Links',

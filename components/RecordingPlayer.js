@@ -5,15 +5,15 @@ import { markSetup } from '../lib/setup'
 
 // In-hub player: the call plays right here (YouTube, privacy-friendly embed),
 // with the full "what we covered" description and prev/next through the list.
-export default function RecordingPlayer({ rec, onClose, onPrev, onNext, typeClass }) {
+export default function RecordingPlayer({ rec, onClose, onPrev, onNext, typeClass, startAt }) {
   const closeBtn = useRef(null)
   const handlers = useRef({})
   handlers.current = { onClose, onPrev, onNext }
   const id = ytId(rec.video_url)
   const notes = rec.notes?.summary ? rec.notes : null
   // Chapter clicks restart the embed at that second.
-  const [start, setStart] = useState(0)
-  useEffect(() => { setStart(0) }, [rec.id])
+  const [start, setStart] = useState(() => Number(startAt) || 0)
+  useEffect(() => { setStart(Number(startAt) || 0) }, [rec.id, startAt])
   const stamp = s => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}` }
 
   useEffect(() => { markSetup('watched') }, [])
