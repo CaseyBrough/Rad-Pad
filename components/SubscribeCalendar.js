@@ -1,3 +1,4 @@
+import { markSetup } from '../lib/setup'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { copyText } from '../lib/referral'
@@ -27,9 +28,9 @@ export default function SubscribeCalendar({ token: given, compact = false }) {
 
   const buttons = (
     <div className="sub-actions">
-      <a className="cal-add-btn" href={google} target="_blank" rel="noopener noreferrer">Google Calendar</a>
-      <a className="cal-add-btn" href={webcal}>Apple / Outlook</a>
-      <button type="button" className="cal-add-btn" onClick={() => copyText(feed, 'Calendar link copied')}>Copy link</button>
+      <a className="cal-add-btn" href={google} target="_blank" rel="noopener noreferrer" onClick={() => markSetup('calendar')}>Google Calendar</a>
+      <a className="cal-add-btn" href={webcal} onClick={() => markSetup('calendar')}>Apple / Outlook</a>
+      <button type="button" className="cal-add-btn" onClick={() => { markSetup('calendar'); copyText(feed, 'Calendar link copied') }}>Copy link</button>
     </div>
   )
   if (compact) return buttons

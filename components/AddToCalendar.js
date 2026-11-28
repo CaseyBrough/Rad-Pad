@@ -1,3 +1,4 @@
+import { markSetup } from '../lib/setup'
 import { useState, useEffect, useRef } from 'react'
 import { googleCalendarUrl, downloadIcs } from '../lib/calendar'
 
@@ -29,8 +30,8 @@ export default function AddToCalendar({ ev }) {
       </button>
       {open && (
         <div className="cal-menu" role="menu">
-          <a role="menuitem" href={googleCalendarUrl(ev)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>Google Calendar</a>
-          <button role="menuitem" type="button" onClick={() => { downloadIcs(ev); setOpen(false) }}>Apple / Outlook (.ics)</button>
+          <a role="menuitem" href={googleCalendarUrl(ev)} target="_blank" rel="noopener noreferrer" onClick={() => { markSetup('calendar'); setOpen(false) }}>Google Calendar</a>
+          <button role="menuitem" type="button" onClick={() => { markSetup('calendar'); downloadIcs(ev); setOpen(false) }}>Apple / Outlook (.ics)</button>
         </div>
       )}
     </div>

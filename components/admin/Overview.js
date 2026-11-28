@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { adminDb as supabase } from './adminDb'
+import { adminDb as supabase, getAdminKey } from './adminDb'
 import { useAdmin } from './AdminContext'
 import { Icon, PageHeader } from './ui'
 import { hasDate, isNotice, eventSpan, calendarDaysUntil, CALL_WEEKDAYS } from '../../lib/calendar'
@@ -24,6 +24,7 @@ const FIX = {
   open: { flag: 'Nothing booked', why: 'A Tuesday call day with nothing on the calendar yet. Members can still ask to host it.', cta: 'Add event' },
   video: { flag: 'No video link', why: 'Members can’t watch this recording.', cta: 'Add video' },
   notyt: { flag: 'Not a YouTube link', why: 'No thumbnail and no in-hub player. It opens in a new tab instead.', cta: 'Fix link' },
+  invite: { flag: 'Never signed in', why: 'They are on the login list but have never opened the hub. A one-click invite tells them it exists.', cta: 'Invite them' },
 }
 
 const DAY = 86400000
@@ -84,9 +85,10 @@ export default function Overview({ go }) {
       recent('members', 'id,name,created_at', q => q.eq('approved', true)),
       recent('announcements', 'id,message,created_at'),
       countSince('authorized_emails', 30),
-    ]).then(([events, recordings, resources, links, members, announcements, accessNew]) => {
-      if (alive) setData({ events, recordings, resources, links, members, announcements, accessNew })
-    }).catch(() => alive && setData({ events: [], recordings: [], resources: [], links: [], members: [], announcements: [], accessNew: 0 }))
+      supabase.rpc('admin_member_activity', { k: getAdminKey() }).then(r => (Array.isArray(r.data) ? r.data : [])),
+    ]).then(([events, recordings, resources, links, members, announcements, accessNew, activity]) => {
+      if (alive) setData({ events, recordings, resources, links, members, announcements, accessNew, activity })
+    }).catch(() => alive && setData({ events: [], recordings: [], resources: [], links: [], members: [], announcements: [], accessNew: 0, activity: [] }))
     return () => { alive = false }
   }, [])
 
@@ -112,6 +114,9 @@ export default function Overview({ go }) {
 
     const edit = (view, id) => () => go(view, { editId: id })
     const fixes = []
+    const never = (data.activity || []).filter(a => !a.last_sign_in)
+    const neverUninvited = never.filter(a => !a.invite_count).length
+    if (never.length) fixes.push({ key: 'invite', kind: 'invite', title: `${never.length} member${never.length === 1 ? '' : 's'} on the list`, sub: neverUninvited ? `${neverUninvited} not invited yet` : 'All invited at least once', act: () => go('access', { filter: 'never' }) })
     for (const e of [...calls].sort((a, b) => a.event_date.localeCompare(b.event_date))) {
       const sub = [fmtDay(e.event_date), untilKey(e.event_date), e.type].filter(Boolean).join(' · ')
       if (blank(e.time)) fixes.push({ key: `t${e.id}`, kind: 'time', title: e.title, sub, act: edit('events', e.id) })
@@ -158,7 +163,7 @@ export default function Overview({ go }) {
     { view: 'events', label: 'Calls in the next 30 days', value: d ? d.in30 : '–', sub: next ? `Next: ${fmtDay(next.e.event_date)}` : 'Nothing booked' },
     { view: 'recordings', label: 'Recordings', value: counts?.recordings ?? '–', sub: d ? `${formatHours(d.minutes)} hrs of calls · ${d.recThisMonth} this month` : '' },
     { view: 'members', label: 'Directory profiles', value: counts?.members ?? '–', sub: counts ? `${counts.pins} on the map · ${counts.links} links` : '' },
-    { view: 'access', label: 'Can log in', value: counts?.access ?? '–', sub: d ? `+${data.accessNew} in the last 30 days` : '' },
+    { view: 'access', label: 'Have signed in', value: d && data.activity?.length ? data.activity.filter(a => a.last_sign_in).length : '–', sub: d ? `of ${counts?.access ?? data.activity?.length ?? '–'} on the list · +${data.accessNew} added in 30 days` : '' },
   ]
 
   return (

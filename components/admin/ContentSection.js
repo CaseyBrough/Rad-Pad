@@ -28,7 +28,19 @@ export default function ContentSection({ kind, intent, clearIntent, go }) {
 
   useEffect(() => { load() }, [load])
 
-  const openNew = useCallback((prefill = {}) => setPanel({ id: null, form: { ...cfg.blank, ...prefill } }), [cfg])
+  // New events start from the standing call settings (Call Bookings → settings):
+  // time, length and Zoom link, so "No time set" / "No Zoom link" stop happening.
+  const [defaults, setDefaults] = useState({})
+  const [defaultsReady, setDefaultsReady] = useState(cfg.table !== 'events')
+  useEffect(() => {
+    if (cfg.table !== 'events') return
+    supabase.from('site_settings').select('key,value').then(({ data }) => {
+      const s = Object.fromEntries((data || []).map(r => [r.key, r.value]))
+      setDefaults({ time: s.default_call_time || '', duration: s.default_call_duration || '', zoom_url: s.standing_zoom_url || '' })
+      setDefaultsReady(true)
+    })
+  }, [cfg.table])
+  const openNew = useCallback((prefill = {}) => setPanel({ id: null, form: { ...cfg.blank, ...defaults, ...prefill } }), [cfg, defaults])
 
   const openEdit = useCallback(item => {
     const { id, created_at, ...rest } = item
@@ -37,7 +49,7 @@ export default function ContentSection({ kind, intent, clearIntent, go }) {
 
   // Intents from the Overview / jump menu: 'new', { prefill }, or { editId }.
   useEffect(() => {
-    if (!intent) return
+    if (!intent || !defaultsReady) return
     if (intent === 'new') { openNew(); clearIntent?.() }
     else if (intent.prefill) { openNew(intent.prefill); clearIntent?.() }
     else if (intent.editId && !loading) {
@@ -45,7 +57,7 @@ export default function ContentSection({ kind, intent, clearIntent, go }) {
       if (hit) openEdit(hit)
       clearIntent?.()
     }
-  }, [intent, loading, items, openNew, openEdit, clearIntent])
+  }, [intent, loading, items, openNew, openEdit, clearIntent, defaultsReady])
 
   // N = new item, / = search (when not typing and no panel is open).
   useNewShortcut({ onNew: () => openNew(), searchRef, disabled: !!panel })

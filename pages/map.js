@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
+import { useRouter } from 'next/router'
 import Layout from '../components/Layout'
 import { supabase } from '../lib/supabase'
 import SidePanel from '../components/SidePanel'
@@ -8,6 +9,12 @@ import { REGION_FULL_NAMES } from '../lib/geo'
 import { placePin, AREAS, AREA_LABEL } from '../lib/placement'
 import { US_NATION_D, US_STATE_LINES_D, CANADA_D, CANADA_PROVINCE_LINES_D, MEXICO_D } from '../lib/mapPaths'
 import { REGIONS, regionOfCode, milesBetween } from '../lib/regions'
+
+// The signed-in member's email, saved privately on the submission so the hub
+// knows it is theirs (other members can't read it).
+async function myEmail() {
+  try { const { data } = await supabase.auth.getSession(); return data?.session?.user?.email || null } catch { return null }
+}
 
 // Everyone on the map lives in the map_pins Supabase table (pre-approved rows
 // migrated 2026-08-27, plus member submissions after admin review) - see the
@@ -78,6 +85,18 @@ export default function MemberMap() {
   const [saving, setSaving] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [formError, setFormError] = useState('')
+  const router = useRouter()
+
+  // /map?add=1 (from the setup checklist) opens the "add yourself" form.
+  useEffect(() => {
+    if (!router.isReady || router.query.add !== '1') return
+    router.replace('/map', undefined, { shallow: true })
+    supabase.rpc('my_setup').then(({ data }) => {
+      if (data?.has_pin) { toast('You’re already on the map.'); return }
+      if (data?.name) setName(n => n || data.name)
+      setShowForm(true)
+    }, () => setShowForm(true))
+  }, [router.isReady, router.query.add]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const stageRef = useRef(null)
   const listRef = useRef(null)
@@ -326,7 +345,8 @@ export default function MemberMap() {
     if (!name.trim() || !location.trim()) { setFormError('Name and location are required.'); return }
     setSaving(true)
     setFormError('')
-    const { error } = await supabase.from('map_pins').insert([{ name: name.trim(), location: location.trim(), approved: false }])
+    const owner_email = await myEmail()
+    const { error } = await supabase.from('map_pins').insert([{ name: name.trim(), location: location.trim(), approved: false, ...(owner_email ? { owner_email } : {}) }])
     if (error) { setFormError('Submission failed. Try again.'); setSaving(false); return }
     setSaving(false)
     setShowForm(false)
