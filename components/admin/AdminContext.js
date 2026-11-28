@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react'
-import { supabase } from '../../lib/supabase'
+import { adminDb as supabase } from './adminDb'
 
 const Ctx = createContext(null)
 export const useAdmin = () => useContext(Ctx)

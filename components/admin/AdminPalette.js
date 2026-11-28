@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { supabase } from '../../lib/supabase'
+import { adminDb as supabase } from './adminDb'
 import { Icon, matches } from './ui'
 import { fmtDay } from './dates'
 

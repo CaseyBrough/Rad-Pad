@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { supabase } from '../../lib/supabase'
+import { adminDb as supabase } from './adminDb'
 import { useAdmin } from './AdminContext'
 import { CONTENT } from './contentConfig'
 import { Icon, PageHeader, EmptyState, Loading, SearchBox, Field, SidePanel, matches, useNewShortcut } from './ui'

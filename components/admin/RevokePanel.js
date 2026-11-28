@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { supabase } from '../../lib/supabase'
+import { adminDb as supabase } from './adminDb'
 import { useAdmin } from './AdminContext'
 import { SidePanel } from './ui'
 import { membershipEndedEmail } from '../../lib/emails/membershipEnded'

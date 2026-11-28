@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import Head from 'next/head'
 import { AdminProvider } from '../../components/admin/AdminContext'
+import AdminLock from '../../components/admin/AdminLock'
 import AdminShell, { NAV } from '../../components/admin/AdminShell'
 import Overview from '../../components/admin/Overview'
 import ApprovalsSection from '../../components/admin/ApprovalsSection'
@@ -65,8 +66,10 @@ function AdminApp() {
 
 export default function Admin() {
   return (
-    <AdminProvider>
-      <AdminApp />
-    </AdminProvider>
+    <AdminLock>
+      <AdminProvider>
+        <AdminApp />
+      </AdminProvider>
+    </AdminLock>
   )
 }

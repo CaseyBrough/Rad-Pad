@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAdmin } from './AdminContext'
 import { Icon } from './ui'
 import AdminPalette from './AdminPalette'
+import { lockAdmin } from './AdminLock'
 
 // Sidebar structure. `badge` names a key in the live counts object.
 export const NAV = [
@@ -76,7 +77,7 @@ export default function AdminShell({ view, go, wide, children }) {
 
         <div className="adm-side-foot">
           <a href="/" target="_blank" rel="noopener noreferrer">View the site ↗</a>
-          <div>Keep this URL private.</div>
+          <button className="adm-lock-btn" onClick={lockAdmin}>Lock admin on this device</button>
           <div className="adm-kbd-hint"><kbd>⌘</kbd><kbd>K</kbd> jump anywhere</div>
         </div>
       </aside>
