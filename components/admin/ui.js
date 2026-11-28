@@ -17,6 +17,7 @@ const PATHS = {
   plus: <><path d="M8 3v10M3 8h10" /></>,
   userPlus: <><circle cx="6.5" cy="5.5" r="2.8" /><path d="M1.5 14c0-2.8 2.2-4.6 5-4.6 1.2 0 2.3.3 3.1.9M12.5 9v5M10 11.5h5" /></>,
   video: <><rect x="1.5" y="4" width="9" height="8" rx="1.5" /><path d="M10.5 7l4-2.2v6.4l-4-2.2" /></>,
+  mail: <><rect x="1.5" y="3" width="13" height="10" rx="1.5" /><path d="M2 4l6 5 6-5" /></>,
   inbox: <><path d="M2 9.5l1.8-6h8.4L14 9.5V13a1 1 0 01-1 1H3a1 1 0 01-1-1V9.5z" /><path d="M2 9.5h3.5l1 1.5h3l1-1.5H14" /></>,
   external: <><path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M12 9.5V13a1 1 0 01-1 1H3a1 1 0 01-1-1V5a1 1 0 011-1h3.5" /></>,
   warn: <><path d="M8 2l6.5 11.5h-13L8 2z" /><path d="M8 6.5v3M8 11.6v.1" /></>,

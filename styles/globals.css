@@ -1644,3 +1644,46 @@ button.btn-join { border: 0; font: inherit; font-family: var(--font-mono); font-
   .setup-steps li { flex-wrap: wrap; }
   .setup-go { margin-left: 34px; }
 }
+
+/* ── Call notes in the player ── */
+.pl-notes { max-height: 46vh; overflow-y: auto; padding-right: 4px; }
+.pl-summary { font-size: 15px; line-height: 1.65; color: var(--text); }
+.pl-section { margin-top: 18px; }
+.pl-section-label { margin-bottom: 8px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan); }
+.pl-chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.pl-chapter { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: rgba(240, 235, 248, 0.03); color: var(--text); font-family: var(--font-body); font-size: 13px; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.pl-chapter span { flex-shrink: 0; font-family: var(--font-mono); font-size: 11px; color: var(--cyan); }
+.pl-chapter:hover:not(:disabled), .pl-chapter.on { border-color: rgba(0, 245, 228, 0.45); background: rgba(0, 245, 228, 0.08); }
+.pl-chapter:disabled { cursor: default; opacity: 0.6; }
+.pl-takeaways, .pl-mentioned { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.55; color: rgba(216, 212, 232, 0.9); }
+.pl-mentioned b { color: var(--text); font-weight: 500; }
+.pl-more { margin-top: 16px; }
+.pl-more summary { cursor: pointer; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.pl-more .pl-desc { margin-top: 10px; }
+
+/* ── RSVP + topic box ── */
+.cs-wrap { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.cs-loading { min-height: 40px; }
+.cs-rsvp { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.cs-btn { padding: 8px 14px; border: 1px solid rgba(0, 245, 228, 0.4); border-radius: 8px; background: rgba(0, 245, 228, 0.08); color: var(--cyan); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
+.cs-btn:hover:not(:disabled) { background: rgba(0, 245, 228, 0.16); border-color: var(--cyan); }
+.cs-btn.on { background: var(--cyan); color: var(--bg); border-color: var(--cyan); }
+.cs-btn:disabled { opacity: 0.5; cursor: default; }
+.cs-faces { display: flex; }
+.cs-faces img, .cs-faces span { width: 28px; height: 28px; margin-left: -8px; border-radius: 50%; border: 2px solid var(--card); object-fit: cover; background: #241d30; }
+.cs-faces img:first-child, .cs-faces span:first-child { margin-left: 0; }
+.cs-faces span { display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); }
+.cs-count { font-size: 13px; color: var(--muted); }
+.cs-topics { margin-top: 12px; }
+.cs-topics-toggle { padding: 0; background: none; border: none; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+.cs-topics-toggle:hover { color: var(--text); }
+.cs-topic-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cs-topic-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--text); }
+.cs-topic-body { flex: 1; min-width: 0; }
+.cs-topic-body small { color: var(--muted); font-size: 12px; }
+.cs-vote { flex-shrink: 0; min-width: 48px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; background: none; color: var(--muted); font-size: 11px; cursor: pointer; }
+.cs-vote b { font-weight: 500; color: var(--text); }
+.cs-vote.on { border-color: rgba(255, 45, 120, 0.5); color: var(--pink); background: rgba(255, 45, 120, 0.08); }
+.cs-remove { padding: 0 4px; background: none; border: none; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.cs-add { display: flex; gap: 8px; margin-top: 10px; }
+.cs-add .form-input { flex: 1; min-width: 0; }

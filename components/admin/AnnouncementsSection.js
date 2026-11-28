@@ -5,11 +5,12 @@ import { PageHeader, EmptyState, Loading } from './ui'
 
 const fmt = ts => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
-export default function AnnouncementsSection() {
+export default function AnnouncementsSection({ intent, clearIntent }) {
   const { counts, toast, refreshCounts, deleteWithUndo, isHidden } = useAdmin()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => (intent?.prefill && typeof intent.prefill === 'string' ? intent.prefill : ''))
+  useEffect(() => { if (intent) clearIntent?.() }, [intent, clearIntent])
   const [posting, setPosting] = useState(false)
   const [emailIt, setEmailIt] = useState(false)
   const [confirming, setConfirming] = useState(false)

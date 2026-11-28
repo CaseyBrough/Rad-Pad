@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import Layout from '../components/Layout'
+import CallSocial from '../components/CallSocial'
 import AddToCalendar from '../components/AddToCalendar'
 import MonthGrid from '../components/MonthGrid'
 import BookCallPanel from '../components/BookCallPanel'
@@ -202,6 +203,7 @@ export default function Calendar() {
                               <AddToCalendar ev={ev} />
                             </div>
                           )}
+                          {!notice && <CallSocial eventId={ev.id} />}
                         </div>
                       </article>
                     )

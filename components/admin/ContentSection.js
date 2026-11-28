@@ -4,6 +4,7 @@ import { useAdmin } from './AdminContext'
 import { CONTENT } from './contentConfig'
 import { Icon, PageHeader, EmptyState, Loading, SearchBox, Field, SidePanel, matches, useNewShortcut } from './ui'
 import { Tile, FilterChips, countBy } from './Grid'
+import { draftNotes } from './NotesEditor'
 
 // Recordings / Resources / Events / Links: a searchable, sortable list, with
 // create + edit in a slide-over panel. Everything per-kind comes from CONTENT.
@@ -148,9 +149,33 @@ export default function ContentSection({ kind, intent, clearIntent, go }) {
 
   const editing = panel?.id ? items.find(i => i.id === panel.id) : null
 
+  // Recordings: draft notes for every call that has none, one at a time.
+  const [bulk, setBulk] = useState(null) // { done, total, failed }
+  const missingNotes = kind === 'recording' ? items.filter(i => !isHidden(cfg.table, i.id) && !i.notes?.summary && i.video_url) : []
+  async function draftAllMissing() {
+    const list = missingNotes
+    let failed = 0
+    setBulk({ done: 0, total: list.length, failed })
+    for (let i = 0; i < list.length; i++) {
+      try { await draftNotes(list[i].id) } catch (e) {
+        failed++
+        if (e.code === 'not-configured' || e.code === 'bad-key') { toast(e.message, { type: 'error', duration: 9000 }); break }
+      }
+      setBulk({ done: i + 1, total: list.length, failed })
+    }
+    setBulk(null)
+    toast(failed ? `Notes drafted, ${failed} could not be (open those to paste a transcript)` : 'Notes drafted for every call')
+    load()
+  }
+
   return (
     <>
       <PageHeader title={cfg.plural} sub={cfg.sub}>
+        {missingNotes.length > 0 && (
+          <button className="adm-btn cyan" disabled={!!bulk} onClick={draftAllMissing}>
+            {bulk ? `Drafting ${bulk.done} of ${bulk.total}…` : `Draft notes for ${missingNotes.length} call${missingNotes.length === 1 ? '' : 's'}`}
+          </button>
+        )}
         <button className="adm-btn primary" onClick={() => openNew()} title="Shortcut: N"><Icon name="plus" size={14} /> New {cfg.label.toLowerCase()}</button>
       </PageHeader>
 
@@ -205,7 +230,7 @@ export default function ContentSection({ kind, intent, clearIntent, go }) {
           submitLabel={panel.id ? 'Save changes' : `Add ${cfg.label.toLowerCase()}`}
           onDelete={editing ? () => { setPanel(null); remove(editing) } : undefined}
         >
-          {cfg.panelTop && cfg.panelTop(panel.form, panel.id)}
+          {cfg.panelTop && cfg.panelTop(panel.form, panel.id, { setField, toast, go })}
           <div className="adm-form-grid">
             {cfg.fields.filter(f => !f.showIf || f.showIf(panel.form)).map(f => (
               <Field key={f.key} spec={f} form={panel.form} onChange={setField} />
