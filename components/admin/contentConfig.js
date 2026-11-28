@@ -4,6 +4,7 @@
 
 import { CALL_TYPES, SUB_TOPIC_PLACEHOLDER, callTypeDot } from '../../lib/callTypes'
 import { ytId, ytThumb } from '../../lib/youtube'
+import YouTubeFill from './YouTubeFill'
 import { hasDate, isNotice } from '../../lib/calendar'
 import { fmtDay, todayKey } from './dates'
 import { LinkLogo } from './Grid'
@@ -12,7 +13,7 @@ import NotesEditor, { recapText } from './NotesEditor'
 import EventSocial from './EventSocial'
 
 const RES_CATS = ['Templates', 'Guides', 'Scripts', 'Finance']
-const FILE_TYPES = ['PDF', 'Notion', 'Google Sheets', 'Google Doc', 'Link']
+const FILE_TYPES = ['PDF', 'Google Doc', 'Google Sheets', 'Google Slides', 'Canva', 'Notion', 'Word', 'Excel', 'Link']
 const LINK_CATS = ['Software', 'Gear', 'Finance', 'Education']
 
 const dot = (...parts) => parts.filter(Boolean).join(' · ')
@@ -42,7 +43,10 @@ function RecordingTop(form, id, { setField, toast, go } = {}) {
       ) : (
         <div className="adm-panel-thumb ph">{form.video_url ? 'Not a YouTube link' : 'Paste a YouTube link below to see the thumbnail'}</div>
       )}
-      {id && <SiteLink href={`/recordings?v=${id}`} />}
+      <div className="adm-panel-top-actions">
+        {yid && setField && <YouTubeFill form={form} setField={setField} toast={toast} />}
+        {id && <SiteLink href={`/recordings?v=${id}`} />}
+      </div>
     </div>
     {setField && <NotesEditor key={id || 'new'} id={id} form={form} setField={setField} toast={toast} onRecap={go && id ? notes => go('announcements', { prefill: recapText({ ...form, id }, notes) }) : null} />}
     </>
@@ -99,7 +103,12 @@ export const CONTENT = {
       desc: i.description,
       chips: [!String(i.file_url || '').trim() && { text: 'No file link', tone: 'pink' }],
     }),
-    panelTop: (form, id) => id ? <div className="adm-panel-top slim"><SiteLink href="/resources" /></div> : null,
+    panelTop: (form, id) => (
+      <>
+        {id && <div className="adm-panel-top slim"><SiteLink href="/resources" /></div>}
+        {form.category === 'Templates' && <div className="adm-place-box" style={{ marginBottom: 14 }}><b>Template library</b> Templates show on their own shelf at the top of Resources. For a Google Doc, Sheet or Slides link, members get a “Make a copy” button, so set the file to “Anyone with the link can view”.</div>}
+      </>
+    ),
     fields: [
       { key: 'title', label: 'Title', required: true, placeholder: 'Discovery Call Script', full: true },
       { key: 'category', label: 'Category', type: 'select', options: RES_CATS },

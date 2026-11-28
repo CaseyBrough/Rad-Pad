@@ -945,3 +945,31 @@ a.adm-btn { text-decoration: none; }
 .adm-comm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
 .adm-comm-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
 @media (max-width: 640px) { .adm-comm-row { flex-direction: column; } .adm-comm-actions { flex-direction: row; } }
+.adm-panel-top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+
+/* Weekly call template */
+.adm-weekly { margin-bottom: 18px; }
+.adm-weekly-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.adm-weekly-sum { font-size: 14px; color: var(--muted); line-height: 1.55; }
+.adm-weekly-sum b { color: var(--text); font-weight: 500; }
+.adm-weekly-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-weekly .adm-form-grid { margin-top: 14px; }
+.adm-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text); cursor: pointer; }
+.adm-toggle input { width: 16px; height: 16px; accent-color: var(--cyan); }
+
+/* Member notes + referrers */
+.adm-referrers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.adm-referrers span { padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px; color: var(--text); }
+.adm-referrers b { color: var(--cyan); font-weight: 500; margin-left: 4px; }
+.adm-row-note { margin-top: 6px; font-size: 12.5px; color: var(--muted); white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Page analytics on Overview */
+.adm-stats-days { display: flex; gap: 6px; }
+.adm-stats-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-top: 12px; }
+.adm-stats-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.adm-stats-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 13.5px; border-bottom: 1px solid var(--border); }
+.adm-stats-list li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.adm-stats-list li b { flex-shrink: 0; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.adm-spark { display: flex; align-items: flex-end; gap: 3px; height: 44px; margin-top: 12px; }
+.adm-spark i { flex: 1; min-width: 3px; border-radius: 2px 2px 0 0; background: rgba(0, 245, 228, 0.55); }
+@media (max-width: 760px) { .adm-stats-cols { grid-template-columns: 1fr; } }

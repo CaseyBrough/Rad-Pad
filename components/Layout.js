@@ -56,8 +56,20 @@ const NAV = [
   },
 ]
 
+// Which pages and recordings members open (admin Overview). One quiet call per
+// page; the database ignores repeats within 10 minutes and non-members.
+const UUID = /^[0-9a-f-]{36}$/i
+function useLogView(pathname, query, isReady) {
+  const v = typeof query.v === 'string' && UUID.test(query.v) ? query.v : null
+  useEffect(() => {
+    if (!isReady) return
+    supabase.rpc('log_view', { p_path: pathname, p_recording: v }).then(() => {}, () => {})
+  }, [pathname, v, isReady])
+}
+
 export default function Layout({ children }) {
-  const { pathname } = useRouter()
+  const { pathname, query, isReady } = useRouter()
+  useLogView(pathname, query, isReady)
   const [mobileOpen, setMobileOpen] = useState(false)
 
   // "New since your last visit" counts for the nav. The section you're on reads

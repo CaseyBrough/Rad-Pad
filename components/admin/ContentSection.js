@@ -5,6 +5,7 @@ import { CONTENT } from './contentConfig'
 import { Icon, PageHeader, EmptyState, Loading, SearchBox, Field, SidePanel, matches, useNewShortcut } from './ui'
 import { Tile, FilterChips, countBy } from './Grid'
 import { draftNotes } from './NotesEditor'
+import WeeklyCallCard from './WeeklyCallCard'
 
 // Recordings / Resources / Events / Links: a searchable, sortable list, with
 // create + edit in a slide-over panel. Everything per-kind comes from CONTENT.
@@ -178,6 +179,8 @@ export default function ContentSection({ kind, intent, clearIntent, go }) {
         )}
         <button className="adm-btn primary" onClick={() => openNew()} title="Shortcut: N"><Icon name="plus" size={14} /> New {cfg.label.toLowerCase()}</button>
       </PageHeader>
+
+      {kind === 'event' && <WeeklyCallCard onMade={load} toast={toast} />}
 
       {linkWaiting > 0 && (
         <div className="adm-note">
