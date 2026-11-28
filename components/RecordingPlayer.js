@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ytId, ytEmbed, ytWatch } from '../lib/youtube'
 import { toast } from './Toaster'
 import { markSetup } from '../lib/setup'
@@ -10,6 +10,11 @@ export default function RecordingPlayer({ rec, onClose, onPrev, onNext, typeClas
   const handlers = useRef({})
   handlers.current = { onClose, onPrev, onNext }
   const id = ytId(rec.video_url)
+  const notes = rec.notes?.summary ? rec.notes : null
+  // Chapter clicks restart the embed at that second.
+  const [start, setStart] = useState(0)
+  useEffect(() => { setStart(0) }, [rec.id])
+  const stamp = s => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}` }
 
   useEffect(() => { markSetup('watched') }, [])
 
@@ -48,8 +53,8 @@ export default function RecordingPlayer({ rec, onClose, onPrev, onNext, typeClas
         <div className="pl-video">
           {id ? (
             <iframe
-              key={rec.id}
-              src={ytEmbed(id)}
+              key={`${rec.id}-${start}`}
+              src={start ? `${ytEmbed(id)}&start=${start}` : ytEmbed(id)}
               title={rec.title}
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
@@ -66,7 +71,38 @@ export default function RecordingPlayer({ rec, onClose, onPrev, onNext, typeClas
             <span className="pl-meta">{[rec.date, rec.duration, rec.host && `Host: ${rec.host}`].filter(Boolean).join('  ·  ')}</span>
           </div>
           <h2 className="pl-title">{rec.title}</h2>
-          {rec.description && <p className="pl-desc">{rec.description}</p>}
+          {notes ? (
+            <div className="pl-notes">
+              <p className="pl-summary">{notes.summary}</p>
+              {notes.chapters?.length > 0 && (
+                <div className="pl-section">
+                  <div className="pl-section-label">Jump to</div>
+                  <div className="pl-chapters">
+                    {notes.chapters.map(c => (
+                      <button key={c.t} type="button" className={`pl-chapter${start === c.t ? ' on' : ''}`} onClick={() => setStart(c.t || 1)} disabled={!id}>
+                        <span>{stamp(c.t)}</span>{c.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {notes.takeaways?.length > 0 && (
+                <div className="pl-section">
+                  <div className="pl-section-label">Takeaways</div>
+                  <ul className="pl-takeaways">{notes.takeaways.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                </div>
+              )}
+              {notes.mentioned?.length > 0 && (
+                <div className="pl-section">
+                  <div className="pl-section-label">Mentioned</div>
+                  <ul className="pl-mentioned">{notes.mentioned.map((m, i) => <li key={i}><b>{m.name}</b> {m.note}</li>)}</ul>
+                </div>
+              )}
+              {rec.description && (
+                <details className="pl-more"><summary>Original description</summary><p className="pl-desc">{rec.description}</p></details>
+              )}
+            </div>
+          ) : rec.description && <p className="pl-desc">{rec.description}</p>}
 
           <div className="pl-actions">
             <button type="button" className="pl-btn" onClick={onPrev} disabled={!onPrev}>‹ Previous</button>

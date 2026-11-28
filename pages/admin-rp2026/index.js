@@ -7,6 +7,7 @@ import Overview from '../../components/admin/Overview'
 import ApprovalsSection from '../../components/admin/ApprovalsSection'
 import AnnouncementsSection from '../../components/admin/AnnouncementsSection'
 import IntakeSection from '../../components/admin/IntakeSection'
+import DigestSection from '../../components/admin/DigestSection'
 import CallBookingsSection from '../../components/admin/CallBookingsSection'
 import ContentSection from '../../components/admin/ContentSection'
 import { MembersSection, PinsSection, AccessSection } from '../../components/admin/PeopleSections'
@@ -43,8 +44,9 @@ function AdminApp() {
   let body
   if (view === 'overview') body = <Overview go={go} />
   else if (view === 'approvals') body = <ApprovalsSection />
-  else if (view === 'announcements') body = <AnnouncementsSection />
+  else if (view === 'announcements') body = <AnnouncementsSection intent={intent} clearIntent={clearIntent} />
   else if (view === 'applications') body = <IntakeSection />
+  else if (view === 'digest') body = <DigestSection />
   else if (view === 'bookings') body = <CallBookingsSection />
   else if (view === 'members') body = <MembersSection intent={intent} clearIntent={clearIntent} />
   else if (view === 'pins') body = <PinsSection intent={intent} clearIntent={clearIntent} />

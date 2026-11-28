@@ -8,6 +8,8 @@ import { hasDate, isNotice } from '../../lib/calendar'
 import { fmtDay, todayKey } from './dates'
 import { LinkLogo } from './Grid'
 import { Icon } from './ui'
+import NotesEditor, { recapText } from './NotesEditor'
+import EventSocial from './EventSocial'
 
 const RES_CATS = ['Templates', 'Guides', 'Scripts', 'Finance']
 const FILE_TYPES = ['PDF', 'Notion', 'Google Sheets', 'Google Doc', 'Link']
@@ -28,9 +30,10 @@ function SiteLink({ href, label = 'View on site' }) {
   )
 }
 
-function RecordingTop(form, id) {
+function RecordingTop(form, id, { setField, toast, go } = {}) {
   const yid = ytId(form.video_url)
   return (
+    <>
     <div className="adm-panel-top">
       {yid ? (
         <a className="adm-panel-thumb" href={`https://www.youtube.com/watch?v=${yid}`} target="_blank" rel="noopener noreferrer" title="Open on YouTube">
@@ -41,6 +44,8 @@ function RecordingTop(form, id) {
       )}
       {id && <SiteLink href={`/recordings?v=${id}`} />}
     </div>
+    {setField && <NotesEditor key={id || 'new'} id={id} form={form} setField={setField} toast={toast} onRecap={go && id ? notes => go('announcements', { prefill: recapText({ ...form, id }, notes) }) : null} />}
+    </>
   )
 }
 
@@ -138,7 +143,7 @@ export const CONTENT = {
         chip: notice ? { text: 'No call' } : needsZoom ? { text: 'No Zoom link', tone: 'pink' } : null,
       }
     },
-    panelTop: (form, id) => id ? <div className="adm-panel-top slim"><SiteLink href="/calendar" label="View on calendar" /></div> : null,
+    panelTop: (form, id) => id ? <><div className="adm-panel-top slim"><SiteLink href="/calendar" label="View on calendar" /></div><EventSocial id={id} /></> : null,
     fields: [
       { key: 'title', label: 'Title', required: true, placeholder: 'Weekly Group Call', full: true },
       { key: 'type', label: 'Type', type: 'select', options: CALL_TYPES },
