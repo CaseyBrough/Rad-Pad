@@ -15,6 +15,7 @@ const KIND = {
   email_received: 'Email: “We got your application”',
   email_next_steps: 'Email: next steps + interview times',
   booked: 'Booked an interview',
+  zoom_meeting: 'Zoom meeting',
   email_booking_confirmation: 'Email: booking confirmation to them',
   email_booking_alert: 'Email: booking alert to the team',
 }
@@ -45,6 +46,7 @@ export default function IntakeNextSteps({ row, adminKey, onChanged }) {
   const [zoom, setZoom] = useState(() => { try { return localStorage.getItem(ZOOM_STORE) || '' } catch { return '' } })
   const [preview, setPreview] = useState('')
   const [busy, setBusy] = useState('')
+  const [zoomAuto, setZoomAuto] = useState(false)
 
   const loadHist = useCallback(async () => {
     const { data, error } = await supabase.rpc('admin_intake_history', { k: adminKey, row_id: row.id })
@@ -53,6 +55,9 @@ export default function IntakeNextSteps({ row, adminKey, onChanged }) {
   }, [adminKey, row.id])
 
   useEffect(() => { loadHist() }, [loadHist])
+  useEffect(() => {
+    fetch('/api/intake-next-steps').then(r => r.json()).then(j => setZoomAuto(!!j.zoom)).catch(() => {})
+  }, [])
   useEffect(() => { if (!edited) setMessage(defaultNextStepsMessage(row, duration)) }, [duration, edited, row])
 
   const iv = hist?.interview
@@ -107,7 +112,7 @@ export default function IntakeNextSteps({ row, adminKey, onChanged }) {
             {iv && (
               <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
                 {booked ? (
-                  <p style={{ fontSize: 14 }}><b style={{ color: 'var(--text)' }}>Interview:</b> {formatEastern(booked)} · {iv.duration_min} min{iv.zoom_url ? <> · <a href={iv.zoom_url} target="_blank" rel="noopener noreferrer">Zoom</a></> : ' · no Zoom link set, email them one'}</p>
+                  <p style={{ fontSize: 14 }}><b style={{ color: 'var(--text)' }}>Interview:</b> {formatEastern(booked)} · {iv.duration_min} min{iv.zoom_url ? <> · <a href={iv.zoom_url} target="_blank" rel="noopener noreferrer">Zoom meeting</a></> : ' · no Zoom link yet, email them one'}</p>
                 ) : (
                   <p style={{ fontSize: 14 }}><b style={{ color: 'var(--text)' }}>Waiting for them to book</b> · {iv.slots.length} time{iv.slots.length === 1 ? '' : 's'} offered{' '}
                     <button type="button" className="adm-btn sm" style={{ marginLeft: 6 }} onClick={copyLink}>Copy booking link</button></p>
@@ -154,12 +159,19 @@ export default function IntakeNextSteps({ row, adminKey, onChanged }) {
                     {DURATIONS.map(d => <option key={d} value={d}>{d} min</option>)}
                   </select>
                 </div>
-                <div className="form-group">
-                  <label className="form-label" htmlFor="ns-zoom">Zoom link for interviews</label>
-                  <input id="ns-zoom" className="form-input" type="url" placeholder="https://zoom.us/j/…" value={zoom} onChange={e => setZoom(e.target.value)} />
-                </div>
+                {zoomAuto ? (
+                  <div className="form-group">
+                    <span className="form-label">Zoom</span>
+                    <p style={{ fontSize: 13, color: 'var(--cyan)', margin: '10px 0 0' }}>Connected. Each booking gets its own private meeting with a passcode and waiting room.</p>
+                  </div>
+                ) : (
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="ns-zoom">Zoom link for interviews</label>
+                    <input id="ns-zoom" className="form-input" type="url" placeholder="https://zoom.us/j/…" value={zoom} onChange={e => setZoom(e.target.value)} />
+                  </div>
+                )}
               </div>
-              <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 6 }}>The Zoom link is only shown to them after they book. Leave it empty to send it yourself later.</p>
+              {!zoomAuto && <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 6 }}>Zoom isn’t connected, so this link is used for every booking. It’s only shown to them after they book. Leave it empty to send a link yourself.</p>}
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
                 <button type="button" className="adm-btn" disabled={!!busy || !isoSlots.length} onClick={() => call(true)}>{busy === 'preview' ? 'Loading…' : 'Preview email'}</button>

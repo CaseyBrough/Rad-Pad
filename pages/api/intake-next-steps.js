@@ -2,6 +2,7 @@ import { supabase } from '../../lib/supabase'
 import { adminKeyOk, FROM, REPLY_TO } from '../../lib/resend'
 import { sendOne } from '../../lib/sendOne'
 import { nextStepsEmail } from '../../lib/emails/interviewEmails'
+import { zoomConfigured } from '../../lib/zoom'
 
 // Admin > New Applications > "Next steps": emails an applicant a message plus
 // interview times they can book (see /interview and /api/interview-book).
@@ -16,12 +17,14 @@ const DURATIONS = [15, 20, 30, 45, 60]
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
-  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'method-not-allowed' }) }
+  // GET: tells the admin card whether bookings get their own Zoom meeting.
+  if (req.method === 'GET') return res.status(200).json({ zoom: zoomConfigured() })
+  if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return res.status(405).json({ error: 'method-not-allowed' }) }
   const { k, id, message, slots, duration, zoom, preview } = req.body || {}
 
   const msg = typeof message === 'string' ? message.trim() : ''
   const dur = DURATIONS.includes(Number(duration)) ? Number(duration) : 30
-  const zoomUrl = typeof zoom === 'string' ? zoom.trim() : ''
+  const zoomUrl = zoomConfigured() ? '' : typeof zoom === 'string' ? zoom.trim() : ''
   const times = Array.isArray(slots) ? slots.map(s => new Date(s)).filter(d => !isNaN(d)) : []
   if (typeof id !== 'string' || !msg || msg.length > 5000) return res.status(400).json({ error: 'bad-request', message: 'Write a message first.' })
   if (!times.length || times.length > 8 || times.length !== slots.length) return res.status(400).json({ error: 'bad-slots', message: 'Add 1 to 8 times.' })

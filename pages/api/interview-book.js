@@ -2,12 +2,15 @@ import { supabase } from '../../lib/supabase'
 import { FROM, REPLY_TO } from '../../lib/resend'
 import { sendOne } from '../../lib/sendOne'
 import { interviewIcs } from '../../lib/interview'
+import { zoomConfigured, createInterviewMeeting } from '../../lib/zoom'
 import { interviewBookedEmail, interviewBookedAlertEmail } from '../../lib/emails/interviewEmails'
 
 // Public: an applicant books one of the interview times they were offered.
 // POST { t: token, slot: ISO }. The database checks the token, the time and
 // that nobody else took it. Then both sides get an email with a calendar
 // invite (team: INTAKE_NOTIFY_TO). A failed email never undoes the booking.
+// When Zoom is connected (lib/zoom.js), a private meeting with a passcode and
+// waiting room is created for this booking and replaces any manual link.
 
 const MAX_PER_HOUR = 20
 const hits = new Map()
@@ -39,6 +42,25 @@ export default async function handler(req, res) {
   }
 
   const name = `${b.first_name || ''} ${b.last_name || ''}`.trim()
+
+  if (zoomConfigured()) {
+    try {
+      const m = await createInterviewMeeting({
+        topic: `The Rad Pad interview: ${name}`,
+        startIso: b.booked_at,
+        durationMin: b.duration_min,
+        agenda: b.business_name ? `Applicant: ${name} (${b.business_name})` : `Applicant: ${name}`,
+      })
+      await supabase.rpc('interview_set_meeting', { p_token: t, p_meeting_id: m.id, p_join_url: m.join_url })
+      b.zoom_url = m.join_url
+      b.zoom_password = m.password
+    } catch (e) {
+      console.error('zoom meeting failed', e && e.message)
+      await supabase.rpc('interview_set_meeting', { p_token: t, p_meeting_id: null, p_join_url: null })
+      b.zoom_url = null
+      b.zoom_failed = true
+    }
+  }
   const ics = title => [{ filename: 'rad-pad-call.ics', content: Buffer.from(interviewIcs({ token: t, ...b, title })).toString('base64') }]
   const team = (process.env.INTAKE_NOTIFY_TO || '').split(',').map(s => s.trim()).filter(Boolean)
 
@@ -54,5 +76,5 @@ export default async function handler(req, res) {
     supabase.rpc('interview_log_email', { p_token: t, p_kind: 'email_booking_confirmation', p_ok: okMine }),
     supabase.rpc('interview_log_email', { p_token: t, p_kind: 'email_booking_alert', p_ok: okTeam }),
   ])
-  return res.status(200).json({ ok: true, booked_at: b.booked_at, zoom_url: b.zoom_url, emailed: okMine })
+  return res.status(200).json({ ok: true, booked_at: b.booked_at, zoom_url: b.zoom_url, zoom_password: b.zoom_password || '', emailed: okMine })
 }
