@@ -41,7 +41,7 @@ export default function Interview() {
     try {
       const r = await fetch('/api/interview-book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token, slot: choice }) })
       const j = await r.json().catch(() => ({}))
-      if (r.ok) { setInfo(i => ({ ...i, booked_at: j.booked_at, zoom_url: j.zoom_url })); setState('booked'); window.scrollTo({ top: 0 }); return }
+      if (r.ok) { setInfo(i => ({ ...i, booked_at: j.booked_at, zoom_url: j.zoom_url, zoom_password: j.zoom_password })); setState('booked'); window.scrollTo({ top: 0 }); return }
       if (j.error === 'slot-taken' || j.error === 'too-late' || j.error === 'not-offered') {
         setError('That time was just taken or is too close. Please pick another.')
         await load(token)
@@ -89,7 +89,7 @@ export default function Interview() {
               <h1>You’re booked</h1>
               <p><b>{w.day}</b> at <b>{w.time}</b> · {info.duration_min} min</p>
               {info.zoom_url
-                ? <p style={{ marginTop: 14 }}>Join on Zoom: <a href={info.zoom_url} target="_blank" rel="noopener noreferrer">{info.zoom_url}</a></p>
+                ? <p style={{ marginTop: 14 }}><a href={info.zoom_url} target="_blank" rel="noopener noreferrer">Join the Zoom meeting</a>{info.zoom_password ? <> · passcode <b>{info.zoom_password}</b></> : null}</p>
                 : <p style={{ marginTop: 14 }}>We’ll email you the Zoom link before the call.</p>}
               <p style={{ marginTop: 14 }}>A confirmation with a calendar invite is on its way to your inbox. Need to change it? Reply to that email.</p>
             </div>
