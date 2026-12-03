@@ -982,3 +982,16 @@ a.adm-btn { text-decoration: none; }
 .adm-card a:not(.adm-btn):visited { color: var(--cyan); }
 .adm-panel-body a:not(.adm-btn):hover,
 .adm-card a:not(.adm-btn):hover { color: var(--text); }
+
+/* Status tag on list rows: always visible (the row's action buttons fade in on hover). */
+.adm-row-status { display: flex; align-items: center; flex-shrink: 0; }
+.adm-status {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 24px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 10.5px; line-height: 1; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); white-space: nowrap;
+}
+.adm-status.pink { color: #fff; background: var(--pink); border-color: var(--pink); box-shadow: 0 0 12px rgba(255, 45, 120, 0.45); }
+.adm-status.amber { color: #FFB432; border-color: rgba(255, 180, 50, 0.4); background: rgba(255, 180, 50, 0.08); }
+.adm-status.cyan { color: var(--cyan); border-color: rgba(0, 245, 228, 0.4); background: rgba(0, 245, 228, 0.08); }

@@ -210,10 +210,13 @@ export default function IntakeSection() {
                     <div className="adm-row-title">{fullName(r)} <span style={{ color: 'var(--muted)', fontWeight: 400 }}>· {r.business_name}</span></div>
                     <div className="adm-row-meta">{sub(r.location, r.referred_by && `referred by ${r.referred_by}`, when(r.created_at))}</div>
                   </div>
+                  <div className="adm-row-status">
+                    {r.status === 'new' && <span className="adm-status pink">New</span>}
+                    {r.status === 'interview' && <span className="adm-status amber">Interview</span>}
+                    {r.status === 'reviewed' && <span className="adm-status">Reviewed</span>}
+                    {r.status === 'approved' && <span className="adm-status cyan">Approved</span>}
+                  </div>
                   <div className="adm-row-actions">
-                    {r.status === 'new' && <span className="adm-badge">New</span>}
-                    {r.status === 'interview' && <span className="adm-chip">Interview</span>}
-                    {r.status === 'approved' && <span className="adm-chip cyan">Approved</span>}
                     <button className="adm-btn cyan sm" onClick={e => { e.stopPropagation(); setPanel({ row: r }) }}>Read</button>
                   </div>
                 </div>
