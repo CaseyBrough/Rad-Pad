@@ -84,7 +84,7 @@ async function logToSheet(row) {
 // Sends one email through Resend. Never throws.
 async function sendEmail(payload) {
   const apiKey = process.env.RESEND_API_KEY
-  if (!apiKey) return
+  if (!apiKey) return false
   try {
     const r = await fetch(process.env.RESEND_API_URL || 'https://api.resend.com/emails', {
       method: 'POST',
@@ -93,8 +93,10 @@ async function sendEmail(payload) {
       signal: AbortSignal.timeout(8000),
     })
     if (!r.ok) console.error('intake email refused', r.status)
+    return r.ok
   } catch (e) {
     console.error('intake email failed', e && e.name)
+    return false
   }
 }
 
@@ -108,6 +110,7 @@ async function notifyEmail(row) {
     jobs.push(sendEmail({ from, to: team, subject: alert.subject, html: alert.html, text: alert.text, reply_to: row.email }))
   }
   const ack = applicationReceivedEmail(row)
+  // Logged so the admin panel can show whether the applicant got it.
   jobs.push(sendEmail({
     from,
     to: [row.email],
@@ -115,7 +118,7 @@ async function notifyEmail(row) {
     html: ack.html,
     text: ack.text,
     reply_to: process.env.EMAIL_REPLY_TO || 'hello@theradpad.org',
-  }))
+  }).then(ok => supabase.rpc('intake_log_received', { row_id: row.id, sent: ok === true })))
   await Promise.all(jobs)
 }
 

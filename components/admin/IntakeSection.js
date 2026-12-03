@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { adminDb as supabase } from './adminDb'
 import { useAdmin } from './AdminContext'
 import { PageHeader, EmptyState, Loading, SearchBox, SidePanel, matches } from './ui'
+import IntakeNextSteps from './IntakeNextSteps'
 
 // Applications from /newmemberintake. They contain personal and financial
 // details, so unlike the other tabs this data is not readable with the site's
@@ -105,7 +106,7 @@ export default function IntakeSection() {
 
   async function toggleStatus() {
     const row = panel.row
-    const next = row.status === 'new' ? 'reviewed' : 'new'
+    const next = row.status === 'reviewed' ? 'new' : 'reviewed'
     setSaving(true)
     const { error } = await supabase.rpc('intake_set_status', { k: stored(), row_id: row.id, new_status: next })
     setSaving(false)
@@ -142,9 +143,10 @@ export default function IntakeSection() {
     load(stored())
   }
 
-  const newCount = items.filter(i => i.status === 'new').length
+  const isOpen = i => i.status === 'new' || i.status === 'interview'
+  const newCount = items.filter(isOpen).length
   const shown = useMemo(
-    () => items.filter(i => (filter === 'all' || i.status === 'new') && matches(query, fullName(i), i.email, i.business_name, i.location, i.referred_by)),
+    () => items.filter(i => (filter === 'all' || isOpen(i)) && matches(query, fullName(i), i.email, i.business_name, i.location, i.referred_by)),
     [items, filter, query],
   )
 
@@ -195,7 +197,7 @@ export default function IntakeSection() {
         <>
           <div className="adm-toolbar">
             <SearchBox value={query} onChange={setQuery} placeholder="Search by name, email, business or who referred them…" />
-            <button className={`adm-btn sm${filter === 'new' ? ' cyan' : ''}`} onClick={() => setFilter('new')}>New ({newCount})</button>
+            <button className={`adm-btn sm${filter === 'new' ? ' cyan' : ''}`} onClick={() => setFilter('new')}>Open ({newCount})</button>
             <button className={`adm-btn sm${filter === 'all' ? ' cyan' : ''}`} onClick={() => setFilter('all')}>All ({items.length})</button>
           </div>
           {shown.length === 0 ? <EmptyState title={query.trim() ? 'No matches' : 'All caught up'}>{query.trim() ? 'Try a different search.' : 'Every application has been reviewed.'}</EmptyState> : (
@@ -210,6 +212,7 @@ export default function IntakeSection() {
                   </div>
                   <div className="adm-row-actions">
                     {r.status === 'new' && <span className="adm-badge">New</span>}
+                    {r.status === 'interview' && <span className="adm-chip">Interview</span>}
                     {r.status === 'approved' && <span className="adm-chip cyan">Approved</span>}
                     <button className="adm-btn cyan sm" onClick={e => { e.stopPropagation(); setPanel({ row: r }) }}>Read</button>
                   </div>
@@ -226,7 +229,7 @@ export default function IntakeSection() {
           onClose={() => setPanel(null)}
           onSubmit={toggleStatus}
           saving={saving}
-          submitLabel={panel.row.status === 'new' ? 'Mark reviewed' : 'Mark as new'}
+          submitLabel={panel.row.status === 'reviewed' ? 'Mark as new' : 'Mark reviewed'}
         >
           {panel.row.status === 'approved' ? (
             <div className="adm-card ok" style={{ marginTop: 0, marginBottom: 14 }}><p style={{ color: 'var(--cyan)' }}>Approved. They’re on the login list; find them under Login Access.</p></div>
@@ -237,6 +240,7 @@ export default function IntakeSection() {
               <button type="button" className="adm-btn primary" style={{ marginTop: 12 }} disabled={approving} onClick={approve}>{approving ? 'Approving…' : 'Approve and send welcome'}</button>
             </div>
           )}
+          <IntakeNextSteps key={panel.row.id} row={panel.row} adminKey={stored()} onChanged={() => load(stored())} />
           <div className="adm-card" style={{ marginTop: 0 }}>
             {[
               ['Email', panel.row.email],
