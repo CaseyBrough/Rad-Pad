@@ -1,6 +1,10 @@
 import { supabase } from '../../../lib/supabase'
 import { sendBatch, FROM, REPLY_TO, firstName } from '../../../lib/resend'
 import { callReminderEmail } from '../../../lib/emails/memberEmails'
+import { runBlast } from '../../../lib/blastSend'
+
+// Blast batches can fall back to one-by-one sends (~20s).
+export const config = { maxDuration: 60 }
 
 // Daily (vercel.json crons): emails members who said "I'm in" for a call today.
 // Vercel sends "Authorization: Bearer <CRON_SECRET>"; the same secret is checked
@@ -32,5 +36,20 @@ export default async function handler(req, res) {
     await supabase.rpc('reminder_mark', { k: secret, p_event: ev.id })
     results.push({ event: ev.id, sent: going.length })
   }
-  return res.status(200).json({ ok: true, results, weekly: weeklyError ? { error: weeklyError.message } : weekly })
+  // Member email blasts: the next day's batch of any send that still has people
+  // to email (the database keeps blasts under 55 emails a day). A blast error
+  // never changes the reminders result.
+  const blasts = []
+  try {
+    const { data: due, error: dueError } = await supabase.rpc('blast_due', { k: secret })
+    if (dueError) blasts.push({ error: dueError.message })
+    for (const sendId of due || []) {
+      const out = await runBlast({ k: secret, sendId, scheduled: true })
+      blasts.push({ sendId, sent: out.sent, failed: out.failed, ...(out.error ? { error: out.error } : {}) })
+    }
+  } catch (e) {
+    blasts.push({ error: String(e && e.message || e) })
+  }
+
+  return res.status(200).json({ ok: true, results, weekly: weeklyError ? { error: weeklyError.message } : weekly, blasts })
 }
