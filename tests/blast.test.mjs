@@ -37,3 +37,21 @@ test('day2Clash flags a call on day 2 or later only', () => {
 test('etDate uses US Eastern time', () => {
   assert.equal(etDate(new Date('2026-12-10T03:30:00Z')), '2026-12-09')
 })
+
+import { batchKey, isValidationFailure } from '../lib/blast.js'
+
+test('batchKey is the same for the same people in any order, and differs by send', () => {
+  const a = batchKey('send-1', ['b@x.com', 'a@x.com'])
+  assert.equal(a, batchKey('send-1', ['a@x.com', 'b@x.com']))
+  assert.notEqual(a, batchKey('send-2', ['a@x.com', 'b@x.com']))
+  assert.notEqual(a, batchKey('send-1', ['a@x.com', 'c@x.com']))
+  assert.ok(a.length <= 256)
+})
+
+test('isValidationFailure spots a Resend 422 so the chunk is retried one by one', () => {
+  assert.equal(isValidationFailure({ ok: false, status: 422 }), true)
+  assert.equal(isValidationFailure({ ok: false, status: 400 }), true)
+  assert.equal(isValidationFailure({ ok: false, status: 429 }), false)
+  assert.equal(isValidationFailure({ ok: false, status: 500 }), false)
+  assert.equal(isValidationFailure({ ok: true }), false)
+})

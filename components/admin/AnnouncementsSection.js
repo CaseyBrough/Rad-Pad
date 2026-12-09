@@ -19,6 +19,7 @@ const whyFailed = (res) => res.j.error === 'not-configured' ? 'email sending isn
 function statusLine(s) {
   if (!s) return null
   const queued = s.total - s.sent - s.failed
+  if (s.cancelled) return { text: `Stopped · ${s.sent} of ${s.total} sent` }
   if (s.failed > 0) return { text: `${s.failed} not sent: ${s.last_error || 'Resend error'}${s.sent ? ` · ${s.sent} sent` : ''}`, warn: true }
   if (queued > 0) return { text: `${s.sent} sent · ${queued} go out at 7 AM ET` }
   return { text: `Sent to all ${s.total}` }
@@ -103,11 +104,17 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
     lastDraft.current = { subject: '', message: '' }
   }
 
-  async function post(e) {
+  // Emailing everyone can't be undone, so the form only opens a confirm box;
+  // the send is a separate button inside that box (a double-click can't reach it).
+  function post(e) {
     e.preventDefault()
-    if (!canSend) return
-    // Emailing everyone can't be undone, so it takes a second, explicit click.
-    if (emailIt && !confirming) { setConfirming(true); return }
+    if (!canSend || posting) return
+    if (emailIt) { setConfirming(true); return }
+    doPost()
+  }
+
+  async function doPost() {
+    if (!canSend || posting) return
     setPosting(true)
     const message = text.trim()
     const { data, error } = await supabase.from('announcements').insert([{ message, archived: false }])
@@ -116,9 +123,11 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
     let note = 'Posted to the Bulletin Board'
     if (emailIt) {
       const res = await api({ mode: 'send', announcementId, ...fields })
-      if (res.ok) note = res.j.queued > 0 ? `Posted. Emailed ${res.j.sent} now; ${res.j.queued} go out at 7 AM ET.` : `Posted and emailed all ${res.j.sent}.`
-      else {
-        toast(`Posted, but the email didn’t go out${res.j.sent ? ` to everyone (${res.j.sent} sent)` : ''}: ${whyFailed(res)}`, { type: 'error', duration: 9000 })
+      if (res.ok) {
+        note = res.j.queued > 0 ? `Posted. Emailed ${res.j.sent} now; ${res.j.queued} go out at 7 AM ET.` : `Posted and emailed all ${res.j.sent}.`
+        if (res.j.failed) note += ` ${res.j.failed} failed: use Retry on the post.`
+      } else {
+        toast(`Posted, but the email didn’t go out: ${whyFailed(res)}. Don’t post it again. Use Retry on the post below.`, { type: 'error', duration: 12000 })
         note = null
       }
     }
@@ -143,6 +152,14 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
     setRetrying(null)
     if (res.ok) toast(res.j.sent ? `Sent ${res.j.sent} more` : 'Nothing to send right now. Today’s email limit may be used up.')
     else toast(`Retry failed: ${whyFailed(res)}`, { type: 'error', duration: 8000 })
+    loadBlasts()
+  }
+
+  async function stop(sendId) {
+    if (!window.confirm('Stop this email? No one else will get it. People who already got it keep it.')) return
+    const res = await api({ mode: 'cancel', sendId })
+    if (res.ok) toast('Stopped. No more emails go out for this post.')
+    else toast(`Couldn’t stop it: ${whyFailed(res)}`, { type: 'error', duration: 8000 })
     loadBlasts()
   }
 
@@ -171,7 +188,8 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
     return (
       <div className="adm-row-meta" style={{ marginBottom: 12, display: 'flex', gap: 10, alignItems: 'center', color: line.warn ? 'var(--pink)' : 'var(--muted)' }}>
         <span>Email: {line.text}</span>
-        {s.failed > 0 && <button className="adm-btn sm" disabled={retrying === s.id} onClick={() => retry(s.id)}>{retrying === s.id ? 'Retrying…' : 'Retry'}</button>}
+        {s.failed > 0 && !s.cancelled && <button className="adm-btn sm" disabled={retrying === s.id} onClick={() => retry(s.id)}>{retrying === s.id ? 'Retrying…' : 'Retry'}</button>}
+        {!s.cancelled && s.total - s.sent > 0 && <button className="adm-btn danger sm" onClick={() => stop(s.id)}>Stop the rest</button>}
       </div>
     )
   }
@@ -248,14 +266,17 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
         {confirming && (
           <div className="adm-place-box warn" style={{ marginTop: 12 }}>
             <b>Send it?</b> This emails {plan[0] || 0} member{plan[0] === 1 ? '' : 's'} now from hello@theradpad.org.{rest ? ` The other ${rest} go out at 7 AM ET.` : ''} It can’t be unsent.
+            <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
+              <button type="button" className="adm-btn" onClick={() => setConfirming(false)} disabled={posting}>Cancel</button>
+              <button type="button" className="adm-btn primary" onClick={doPost} disabled={posting || !canSend}>{posting ? 'Posting and emailing…' : 'Yes, post and email'}</button>
+            </div>
           </div>
         )}
 
         <div style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
-          <button type="submit" className="adm-btn primary" disabled={posting || !canSend}>
-            {posting ? (emailIt ? 'Posting and emailing…' : 'Posting…') : confirming ? 'Yes, post and email' : emailIt ? 'Post and email' : 'Post to Bulletin Board'}
+          <button type="submit" className="adm-btn primary" disabled={posting || !canSend || confirming}>
+            {posting && !emailIt ? 'Posting…' : emailIt ? 'Post and email…' : 'Post to Bulletin Board'}
           </button>
-          {confirming && !posting && <button type="button" className="adm-btn" onClick={() => setConfirming(false)}>Cancel</button>}
           <button type="button" className="adm-btn" disabled={!text.trim()} onClick={() => setPreview(v => !v)}>{preview ? 'Hide preview' : 'Preview'}</button>
           <button type="button" className="adm-btn" disabled={testing || !canSend} onClick={sendTest}>{testing ? 'Sending test…' : 'Send me a test'}</button>
         </div>

@@ -3,6 +3,9 @@ import { sendBatch, FROM, REPLY_TO, firstName } from '../../../lib/resend'
 import { callReminderEmail } from '../../../lib/emails/memberEmails'
 import { runBlast } from '../../../lib/blastSend'
 
+// Blast batches can fall back to one-by-one sends (~20s).
+export const config = { maxDuration: 60 }
+
 // Daily (vercel.json crons): emails members who said "I'm in" for a call today.
 // Vercel sends "Authorization: Bearer <CRON_SECRET>"; the same secret is checked
 // again in the database (admin_keys row 'cron').
