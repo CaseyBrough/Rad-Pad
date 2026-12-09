@@ -21,10 +21,11 @@ test('every non-plain occasion has a usable draft', () => {
   }
 })
 
-test('end-of-year draft names the call and its date', () => {
-  const d = draftFor('end_of_year', { event: EVENT })
-  assert.match(d.message, /Year-end call/)
-  assert.match(d.message, /Dec 18/)
+test('end-of-year draft says "our end-of-year call" with the date, not the raw event title', () => {
+  const d = draftFor('end_of_year', { event: { ...EVENT, title: 'End-of-year call!!!' } })
+  assert.match(d.message, /on our end-of-year call on Friday, Dec 18 at 3:00pm EST\./)
+  assert.doesNotMatch(d.message, /!!!/)
+  assert.match(draftFor('end_of_year').message, /on our end-of-year call\. The date is on the calendar\./)
 })
 
 test('holiday draft names the holiday', () => {
