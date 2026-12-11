@@ -5,9 +5,10 @@ import { PageHeader, EmptyState, Loading } from './ui'
 import { OCCASIONS, HOLIDAYS, draftFor, occasionByKey, prettyEventDate } from '../../lib/occasions.js'
 import { occasionEmail } from '../../lib/emails/occasionEmails.js'
 import { announcementEmail } from '../../lib/emails/memberEmails'
-import { splitPlan, planText, etDate, day2Clash } from '../../lib/blast.js'
+import { splitPlan, planText, etDate, day2Clash, followUpOffset } from '../../lib/blast.js'
 
 const fmt = ts => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const fmtWhen = ts => new Date(ts).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'
 
 const api = body => fetch('/api/send-announcement', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: getAdminKey(), ...body }),
@@ -21,7 +22,7 @@ function statusLine(s) {
   const queued = s.total - s.sent - s.failed
   if (s.cancelled) return { text: `Stopped · ${s.sent} of ${s.total} sent` }
   if (s.failed > 0) return { text: `${s.failed} not sent: ${s.last_error || 'Resend error'}${s.sent ? ` · ${s.sent} sent` : ''}`, warn: true }
-  if (queued > 0) return { text: `${s.sent} sent · ${queued} go out at 7 AM ET` }
+  if (queued > 0) return { text: `${s.sent} sent · ${queued} queued for the next 7 AM ET run` }
   return { text: `Sent to all ${s.total}` }
 }
 
@@ -40,6 +41,7 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
   useEffect(() => { if (intent) clearIntent?.() }, [intent, clearIntent])
   const [posting, setPosting] = useState(false)
   const [testing, setTesting] = useState(false)
+  const [postIt, setPostIt] = useState(true)
   const [emailIt, setEmailIt] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [preview, setPreview] = useState(false)
@@ -87,10 +89,12 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
 
   const total = counts?.access || 0
   const plan = splitPlan(total, blasts.sent_today || 0)
-  const clash = button === 'rsvp' && event && day2Clash(event.event_date, plan, etDate(new Date()))
+  const offset = followUpOffset(new Date())
+  const nextDay = offset === 1 ? 'tomorrow' : 'the day after tomorrow'
+  const clash = button === 'rsvp' && event && day2Clash(event.event_date, plan, etDate(new Date()), offset)
   const fields = { occasion, holiday: occasion === 'holiday' ? holiday : null, subject, message: text.trim(), button, event: button === 'rsvp' ? eventSnapshot : null }
   const needsEvent = occasion !== 'plain' && button === 'rsvp' && !event
-  const canSend = !!text.trim() && (occasion === 'plain' || !!subject.trim()) && !needsEvent
+  const canSend = !!text.trim() && (occasion === 'plain' || !!subject.trim()) && !needsEvent && (postIt || emailIt)
 
   const previewHtml = useMemo(() => {
     if (!preview || !text.trim()) return ''
@@ -100,7 +104,7 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
 
   function resetForm() {
     setText(''); setSubject(''); setOccasion('plain'); setButton('hub'); setEventId('')
-    setEmailIt(false); setConfirming(false); setPreview(false)
+    setPostIt(true); setEmailIt(false); setConfirming(false); setPreview(false)
     lastDraft.current = { subject: '', message: '' }
   }
 
@@ -117,17 +121,21 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
     if (!canSend || posting) return
     setPosting(true)
     const message = text.trim()
-    const { data, error } = await supabase.from('announcements').insert([{ message, archived: false }])
-    if (error) { setPosting(false); toast(`Couldn't post: ${error.message}`, { type: 'error', duration: 6000 }); return }
-    const announcementId = Array.isArray(data) && data[0]?.id ? String(data[0].id) : null
+    let announcementId = null
+    if (postIt) {
+      const { data, error } = await supabase.from('announcements').insert([{ message, archived: false }])
+      if (error) { setPosting(false); toast(`Couldn't post: ${error.message}`, { type: 'error', duration: 6000 }); return }
+      announcementId = Array.isArray(data) && data[0]?.id ? String(data[0].id) : null
+    }
     let note = 'Posted to the Bulletin Board'
     if (emailIt) {
       const res = await api({ mode: 'send', announcementId, ...fields })
+      const lead = postIt ? 'Posted. ' : ''
       if (res.ok) {
-        note = res.j.queued > 0 ? `Posted. Emailed ${res.j.sent} now; ${res.j.queued} go out at 7 AM ET.` : `Posted and emailed all ${res.j.sent}.`
-        if (res.j.failed) note += ` ${res.j.failed} failed: use Retry on the post.`
+        note = res.j.queued > 0 ? `${lead}Emailed ${res.j.sent} now; ${res.j.queued} go out ${nextDay} at 7 AM ET.` : `${lead}Emailed all ${res.j.sent}.`
+        if (res.j.failed) note += ` ${res.j.failed} failed: use Retry under Email history.`
       } else {
-        toast(`Posted, but the email didn’t go out: ${whyFailed(res)}. Don’t post it again. Use Retry on the post below.`, { type: 'error', duration: 12000 })
+        toast(`${postIt ? 'Posted, but the' : 'The'} email didn’t go out: ${whyFailed(res)}. Don’t send it again. Use Retry under Email history.`, { type: 'error', duration: 12000 })
         note = null
       }
     }
@@ -181,6 +189,16 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
   const archived = visible.filter(a => a.archived)
   const remove = a => deleteWithUndo({ table: 'announcements', id: a.id, label: 'announcement', onDone: load })
 
+  const BlastControls = ({ s }) => (
+    <>
+      {s.failed > 0 && !s.cancelled && <button className="adm-btn sm" disabled={retrying === s.id} onClick={() => retry(s.id)}>{retrying === s.id ? 'Retrying…' : 'Retry'}</button>}
+      {!s.cancelled && s.total - s.sent > 0 && <button className="adm-btn danger sm" onClick={() => stop(s.id)}>Stop the rest</button>}
+    </>
+  )
+
+  const postById = useMemo(() => new Map(items.map(a => [String(a.id), a])), [items])
+  const emailTitle = s => s.subject || (s.announcement_id && postById.get(s.announcement_id)?.message?.split('\n')[0]?.slice(0, 80)) || occasionByKey(s.occasion)?.label || 'Email'
+
   const BlastStatus = ({ a }) => {
     const s = sendByAnnouncement.get(String(a.id))
     const line = statusLine(s)
@@ -188,8 +206,7 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
     return (
       <div className="adm-row-meta" style={{ marginBottom: 12, display: 'flex', gap: 10, alignItems: 'center', color: line.warn ? 'var(--pink)' : 'var(--muted)' }}>
         <span>Email: {line.text}</span>
-        {s.failed > 0 && !s.cancelled && <button className="adm-btn sm" disabled={retrying === s.id} onClick={() => retry(s.id)}>{retrying === s.id ? 'Retrying…' : 'Retry'}</button>}
-        {!s.cancelled && s.total - s.sent > 0 && <button className="adm-btn danger sm" onClick={() => stop(s.id)}>Stop the rest</button>}
+        <BlastControls s={s} />
       </div>
     )
   }
@@ -199,10 +216,10 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
 
   return (
     <>
-      <PageHeader title="Announcements" sub="Posts on the Bulletin Board at the top of The Pad. Archive one to take it down without losing it." />
+      <PageHeader title="Announcements" sub="Post to the Bulletin Board at the top of The Pad, email the login list, or both. Archive a post to take it down without losing it." />
 
       <form className="adm-card" style={{ marginBottom: 36 }} onSubmit={post}>
-        <h2>Post an announcement</h2>
+        <h2>New announcement or email</h2>
 
         <div className="adm-form-grid" style={{ marginTop: 12 }}>
           <div className="form-group">
@@ -252,10 +269,15 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
         )}
 
         <label className="adm-email-toggle">
-          <input type="checkbox" checked={emailIt} onChange={e => { setEmailIt(e.target.checked); setConfirming(false) }} />
-          <span>Also email it to everyone on the login list{total ? ` (${total} people)` : ''}</span>
+          <input type="checkbox" checked={postIt} onChange={e => { setPostIt(e.target.checked); setConfirming(false) }} />
+          <span>Post it on the Bulletin Board</span>
         </label>
-        {emailIt && <div className="adm-row-meta" style={{ marginTop: 6 }}>{planText(plan)}</div>}
+        <label className="adm-email-toggle">
+          <input type="checkbox" checked={emailIt} onChange={e => { setEmailIt(e.target.checked); setConfirming(false) }} />
+          <span>Email it to everyone on the login list{total ? ` (${total} people)` : ''}</span>
+        </label>
+        {emailIt && <div className="adm-row-meta" style={{ marginTop: 6 }}>{planText(plan, offset)}</div>}
+        {!postIt && !emailIt && <div className="adm-row-meta" style={{ marginTop: 6 }}>Pick at least one: the Bulletin Board, email, or both.</div>}
 
         {emailIt && clash && (
           <div className="adm-place-box warn">
@@ -265,17 +287,17 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
 
         {confirming && (
           <div className="adm-place-box warn" style={{ marginTop: 12 }}>
-            <b>Send it?</b> This emails {plan[0] || 0} member{plan[0] === 1 ? '' : 's'} now from hello@theradpad.org.{rest ? ` The other ${rest} go out at 7 AM ET.` : ''} It can’t be unsent.
+            <b>Send it?</b> This emails {plan[0] || 0} member{plan[0] === 1 ? '' : 's'} now from hello@theradpad.org.{rest ? ` The other ${rest} go out ${nextDay} at 7 AM ET.` : ''}{postIt ? '' : ' It won’t go on the Bulletin Board.'} It can’t be unsent.
             <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
               <button type="button" className="adm-btn" onClick={() => setConfirming(false)} disabled={posting}>Cancel</button>
-              <button type="button" className="adm-btn primary" onClick={doPost} disabled={posting || !canSend}>{posting ? 'Posting and emailing…' : 'Yes, post and email'}</button>
+              <button type="button" className="adm-btn primary" onClick={doPost} disabled={posting || !canSend}>{posting ? (postIt ? 'Posting and emailing…' : 'Emailing…') : (postIt ? 'Yes, post and email' : 'Yes, email it')}</button>
             </div>
           </div>
         )}
 
         <div style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
           <button type="submit" className="adm-btn primary" disabled={posting || !canSend || confirming}>
-            {posting && !emailIt ? 'Posting…' : emailIt ? 'Post and email…' : 'Post to Bulletin Board'}
+            {posting && !emailIt ? 'Posting…' : emailIt ? (postIt ? 'Post and email…' : 'Email it…') : 'Post to Bulletin Board'}
           </button>
           <button type="button" className="adm-btn" disabled={!text.trim()} onClick={() => setPreview(v => !v)}>{preview ? 'Hide preview' : 'Preview'}</button>
           <button type="button" className="adm-btn" disabled={testing || !canSend} onClick={sendTest}>{testing ? 'Sending test…' : 'Send me a test'}</button>
@@ -287,6 +309,32 @@ export default function AnnouncementsSection({ intent, clearIntent }) {
             style={{ width: '100%', height: 720, marginTop: 16, border: '1px solid var(--border)', borderRadius: 12, background: '#0D0A0E' }} />
         )}
       </form>
+
+      {(blasts.sends || []).length > 0 && (
+        <div className="adm-section">
+          <div className="adm-label">Email history ({blasts.sends.length})</div>
+          <div className="adm-list">
+            {blasts.sends.map(s => {
+              const line = statusLine(s)
+              return (
+                <div key={s.id} className="adm-approval" style={{ borderColor: line.warn ? 'rgba(255,45,120,0.35)' : 'var(--border)' }}>
+                  <div className="adm-row-meta" style={{ marginBottom: 6 }}>
+                    Started {fmtWhen(s.created_at)}{s.announcement_id ? (postById.has(s.announcement_id) ? ' · also on the Bulletin Board' : ' · its post was deleted') : ' · email only'}
+                  </div>
+                  <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>{emailTitle(s)}</div>
+                  <div className="adm-row-meta" style={{ color: line.warn ? 'var(--pink)' : 'var(--muted)', marginBottom: 6 }}>{line.text}</div>
+                  {Array.isArray(s.batches) && s.batches.length > 0 && (
+                    <div className="adm-row-meta" style={{ marginBottom: 10 }}>
+                      {s.batches.map(b => `${b.count} on ${fmtWhen(b.at)}`).join(' · ')}
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: 8 }}><BlastControls s={s} /></div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {loading ? <Loading /> : (
         <>

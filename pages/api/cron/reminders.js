@@ -18,11 +18,10 @@ export default async function handler(req, res) {
   // The weekly call template keeps the next few weeks on the Calendar.
   const { data: weekly, error: weeklyError } = await supabase.rpc('cron_weekly_calls', { k: secret })
 
+  // A reminders error is reported but never stops the blast batches below.
   const { data: due, error } = await supabase.rpc('reminder_due', { k: secret })
-  if (error) return res.status(500).json({ error: error.message })
-
-  const results = []
-  for (const item of due || []) {
+  const results = error ? [{ error: error.message }] : []
+  for (const item of error ? [] : due || []) {
     const ev = item.event
     const going = item.going || []
     if (going.length) {
@@ -51,5 +50,5 @@ export default async function handler(req, res) {
     blasts.push({ error: String(e && e.message || e) })
   }
 
-  return res.status(200).json({ ok: true, results, weekly: weeklyError ? { error: weeklyError.message } : weekly, blasts })
+  return res.status(error ? 500 : 200).json({ ok: !error, results, weekly: weeklyError ? { error: weeklyError.message } : weekly, blasts })
 }
