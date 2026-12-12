@@ -3,6 +3,8 @@ import { adminDb as supabase } from './adminDb'
 import { useAdmin } from './AdminContext'
 import { PageHeader, EmptyState, Loading, SearchBox, SidePanel, matches } from './ui'
 import IntakeNextSteps from './IntakeNextSteps'
+import { InterviewComposer, FollowUpComposer, useTemplates } from './ApplicantEmail'
+import { needsNudge, NUDGE_DAYS, MAX_APPLICANTS } from '../../lib/applicantTemplates'
 
 // Applications from /newmemberintake. They contain personal and financial
 // details, so unlike the other tabs this data is not readable with the site's
@@ -24,6 +26,13 @@ const ANSWERS = [
   ['anything_else', 'Anything else'],
 ]
 
+const LOG_KIND = {
+  email_received: () => '“We got your application”',
+  email_next_steps: e => `Interview times${e.detail ? ` (${e.detail})` : ''}`,
+  email_follow_up: e => e.detail || 'Email',
+  email_booking_confirmation: () => 'Booking confirmation',
+}
+
 function Value({ text }) {
   if (isUrl(text)) return <a href={href(text.trim())} target="_blank" rel="noopener noreferrer">{text}</a>
   return <>{text}</>
@@ -42,14 +51,23 @@ export default function IntakeSection() {
   const [panel, setPanel] = useState(null)
   const [saving, setSaving] = useState(false)
   const [approving, setApproving] = useState(false)
+  const [invites, setInvites] = useState({})
+  const [selected, setSelected] = useState(() => new Set())
+  const [bulk, setBulk] = useState('') // '' | 'interview' | 'follow_up' | 'reminder'
+  const [log, setLog] = useState(null)
+  const [showLog, setShowLog] = useState(false)
 
   const stored = () => { try { return sessionStorage.getItem(STORE) || '' } catch { return '' } }
   const remember = k => { try { k ? sessionStorage.setItem(STORE, k) : sessionStorage.removeItem(STORE) } catch {} }
+  const templates = useTemplates(phase === 'open' ? stored() : '')
 
   const load = useCallback(async k => {
     const { data, error } = await supabase.rpc('intake_list', { k })
     if (error) return { error }
     setItems(data || [])
+    // Extras for the email tools. Older databases without them still work.
+    supabase.rpc('admin_intake_invites', { k }).then(({ data: inv }) => setInvites(inv || {}))
+    supabase.rpc('admin_intake_email_log', { k }).then(({ data: l, error: e }) => setLog(e ? null : l || []))
     return { ok: true }
   }, [])
 
@@ -143,6 +161,12 @@ export default function IntakeSection() {
     load(stored())
   }
 
+  const toggle = id => setSelected(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
+  const picked = items.filter(i => selected.has(i.id))
+  const canBook = r => !!invites[r.id] && !invites[r.id].booked_at
+  const nudgeIds = items.filter(i => i.status !== 'approved' && needsNudge(invites[i.id])).map(i => i.id)
+  const afterBulk = () => { setBulk(''); setSelected(new Set()); load(stored()) }
+
   const isOpen = i => i.status === 'new' || i.status === 'interview'
   const newCount = items.filter(isOpen).length
   const shown = useMemo(
@@ -200,19 +224,31 @@ export default function IntakeSection() {
             <button className={`adm-btn sm${filter === 'new' ? ' cyan' : ''}`} onClick={() => setFilter('new')}>Open ({newCount})</button>
             <button className={`adm-btn sm${filter === 'all' ? ' cyan' : ''}`} onClick={() => setFilter('all')}>All ({items.length})</button>
           </div>
+          <div className="adm-toolbar">
+            <button className="adm-btn sm" onClick={() => setSelected(s => (shown.every(r => s.has(r.id)) ? new Set() : new Set(shown.map(r => r.id))))}>
+              {shown.length && shown.every(r => selected.has(r.id)) ? 'Clear selection' : `Select all ${shown.length}`}
+            </button>
+            {nudgeIds.length > 0 && <button className="adm-btn sm" onClick={() => setSelected(new Set(nudgeIds))}>Select not booked ({nudgeIds.length})</button>}
+            <button className="adm-btn primary sm" disabled={!picked.length || picked.length > MAX_APPLICANTS} onClick={() => setBulk('interview')}>Send interview times ({picked.length})</button>
+            <button className="adm-btn cyan sm" disabled={!picked.length || picked.length > MAX_APPLICANTS} onClick={() => setBulk('follow_up')}>Email selected ({picked.length})</button>
+          </div>
+          {picked.length > MAX_APPLICANTS && <div className="adm-count" style={{ color: 'var(--pink)' }}>Email up to {MAX_APPLICANTS} at a time.</div>}
           {shown.length === 0 ? <EmptyState title={query.trim() ? 'No matches' : 'All caught up'}>{query.trim() ? 'Try a different search.' : 'Every application has been reviewed.'}</EmptyState> : (
             <div className="adm-list">
               {shown.map(r => (
-                <div key={r.id} className="adm-row click" tabIndex={0} role="button"
+                <div key={r.id} className={`adm-row click${selected.has(r.id) ? ' picked' : ''}`} tabIndex={0} role="button"
                   onClick={() => setPanel({ row: r })}
                   onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setPanel({ row: r }) } }}>
+                  <label className="adm-check" aria-label={`Select ${fullName(r)}`} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+                    <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
+                  </label>
                   <div className="adm-row-body">
                     <div className="adm-row-title">{fullName(r)} <span style={{ color: 'var(--muted)', fontWeight: 400 }}>· {r.business_name}</span></div>
                     <div className="adm-row-meta">{sub(r.location, r.referred_by && `referred by ${r.referred_by}`, when(r.created_at))}</div>
                   </div>
                   <div className="adm-row-status">
                     {r.status === 'new' && <span className="adm-status pink">New</span>}
-                    {r.status === 'interview' && <span className="adm-status amber">Interview</span>}
+                    {r.status === 'interview' && <span className="adm-status amber">{invites[r.id]?.booked_at ? 'Booked' : needsNudge(invites[r.id]) ? `Not booked · ${NUDGE_DAYS}d+` : 'Interview'}</span>}
                     {r.status === 'reviewed' && <span className="adm-status">Reviewed</span>}
                     {r.status === 'approved' && <span className="adm-status cyan">Approved</span>}
                   </div>
@@ -224,6 +260,42 @@ export default function IntakeSection() {
             </div>
           )}
         </>
+      )}
+
+      {log && log.length > 0 && (
+        <div className="adm-section">
+          <button type="button" className="adm-btn sm" onClick={() => setShowLog(v => !v)}>{showLog ? 'Hide' : 'Show'} emails sent to applicants ({log.length})</button>
+          {showLog && (
+            <div className="adm-list" style={{ marginTop: 10 }}>
+              {log.map((e, i) => (
+                <div key={i} className="adm-row">
+                  <div className="adm-row-body">
+                    <div className="adm-row-title">{e.name} <span style={{ color: 'var(--muted)', fontWeight: 400 }}>· {LOG_KIND[e.kind] ? LOG_KIND[e.kind](e) : e.detail || e.kind}</span></div>
+                    <div className="adm-row-meta">{e.email} · {new Date(e.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>
+                  </div>
+                  <div className="adm-row-status">{e.ok ? <span className="adm-status cyan">Sent</span> : <span className="adm-status pink">Didn’t send</span>}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {bulk && (
+        <SidePanel title={`Email ${picked.length} applicant${picked.length === 1 ? '' : 's'}`} onClose={() => setBulk('')} onSubmit={() => setBulk('')} submitLabel="Done">
+          <p style={{ fontSize: 14, color: 'var(--muted)', marginBottom: 10 }}>To: {picked.map(r => fullName(r)).join(', ')}</p>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+            <button type="button" className={`adm-btn sm${bulk === 'interview' ? ' cyan' : ''}`} onClick={() => setBulk('interview')}>Interview times</button>
+            <button type="button" className={`adm-btn sm${bulk !== 'interview' ? ' cyan' : ''}`} onClick={() => setBulk('follow_up')}>Email</button>
+          </div>
+          {templates.saved === null ? <Loading /> : bulk === 'interview' ? (
+            picked.some(r => invites[r.id]?.booked_at && new Date(invites[r.id].booked_at) > new Date())
+              ? <p style={{ color: 'var(--pink)' }}>{picked.filter(r => invites[r.id]?.booked_at).map(r => r.first_name).join(', ')} already booked. Untick them to send times.</p>
+              : <InterviewComposer rows={picked} adminKey={stored()} templates={templates} replacing={picked.some(r => invites[r.id])} onSent={afterBulk} />
+          ) : (
+            <FollowUpComposer rows={picked} adminKey={stored()} templates={templates} startWith={picked.every(canBook) ? 'reminder' : 'follow_up'} canBook={canBook} onSent={afterBulk} />
+          )}
+        </SidePanel>
       )}
 
       {panel && (
@@ -243,7 +315,7 @@ export default function IntakeSection() {
               <button type="button" className="adm-btn primary" style={{ marginTop: 12 }} disabled={approving} onClick={approve}>{approving ? 'Approving…' : 'Approve and send welcome'}</button>
             </div>
           )}
-          <IntakeNextSteps key={panel.row.id} row={panel.row} adminKey={stored()} onChanged={() => load(stored())} />
+          <IntakeNextSteps key={panel.row.id} row={panel.row} adminKey={stored()} templates={templates} onChanged={() => load(stored())} />
           <div className="adm-card" style={{ marginTop: 0 }}>
             {[
               ['Email', panel.row.email],
