@@ -10,25 +10,56 @@ import CommandPalette from './CommandPalette'
 import ReferPanel from './ReferPanel'
 import { openReferPanel } from '../lib/referral'
 
-// The sidebar: six destinations. Pages that belong together share one entry
-// and show tabs across the top (see SubTabs), so the menu stays short while
-// every page keeps its own URL.
+// The sidebar. Recordings and Calendar are their own entries. People and
+// Library are sections that open to show their pages (open by default when
+// you're on one of them); those pages also get tabs across the top (SubTabs).
+// Every page keeps its own URL.
 const NAV = [
   { href: '/', label: 'Home', icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 6.5L8 2l6 4.5V14H10v-4H6v4H2V6.5z" stroke="currentColor" strokeWidth="1.3" fill="none"/></svg> },
-  { href: '/recordings', label: 'Calls', pages: [{ href: '/recordings', label: 'Recordings' }, { href: '/calendar', label: 'Calendar' }],
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3"/><path d="M6.5 5.5l4 2.5-4 2.5V5.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/></svg> },
+  { href: '/recordings', label: 'Recordings', icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3"/><path d="M6.5 5.5l4 2.5-4 2.5V5.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/></svg> },
+  { href: '/calendar', label: 'Calendar', icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5 2v2M11 2v2M2 7h12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
   { href: '/the-pad', label: 'The Pad', icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 3h12M2 6h8M2 9h10M2 12h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
   { href: '/ask', label: 'Ask the Pad', icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2v-7z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M6.6 6.2a1.5 1.5 0 112 1.4c-.4.2-.6.5-.6.9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg> },
   { href: '/directory', label: 'People', pages: [{ href: '/directory', label: 'Directory' }, { href: '/map', label: 'Map' }, { href: '/gigs', label: 'Gig Board' }],
     icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="3" stroke="currentColor" strokeWidth="1.3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
-  { href: '/resources', label: 'Library', pages: [{ href: '/resources', label: 'Resources' }, { href: '/links', label: 'Links' }, { href: '/pricing', label: 'Pricing' }],
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="14" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5 6h6M5 9h6M5 12h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
+  { href: '/links', label: 'Library', pages: [{ href: '/links', label: 'Links' }, { href: '/resources', label: 'Resources' }, { href: '/pricing', label: 'Pricing' }],
+    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M6.5 9.5a3.5 3.5 0 005 0l2-2a3.5 3.5 0 00-5-5L7 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M9.5 6.5a3.5 3.5 0 00-5 0l-2 2a3.5 3.5 0 005 5L9 12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
 ]
 
 const pagesOf = item => item.pages || [{ href: item.href, label: item.label }]
 const groupFor = pathname => NAV.find(n => pagesOf(n).some(p => p.href === pathname))
+const newIn = (pages, newCounts) => pages.reduce((sum, p) => sum + (newCounts?.[NEW_SECTIONS[p.href]?.key] || 0), 0)
+const Badge = ({ n }) => (n > 0 ? <span className="nav-badge" aria-label={`${n} new`}>{n > 9 ? '9+' : n}</span> : null)
 
-// Tabs between the pages of one sidebar entry, e.g. Recordings | Calendar.
+// A sidebar section that opens to show its pages.
+function NavGroup({ item, pathname, newCounts }) {
+  const inside = item.pages.some(p => p.href === pathname)
+  const [open, setOpen] = useState(inside)
+  useEffect(() => { if (inside) setOpen(true) }, [inside])
+  const id = `nav-${item.label.toLowerCase()}`
+  return (
+    <div className={`nav-group${open ? ' open' : ''}`}>
+      <button type="button" className={`nav-item nav-group-head${inside ? ' within' : ''}`} aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
+        {item.icon}
+        {item.label}
+        {!open && <Badge n={newIn(item.pages, newCounts)} />}
+        <svg className="nav-chevron" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M3 2l3.5 3L3 8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      </button>
+      {open && (
+        <div className="nav-sub" id={id}>
+          {item.pages.map(p => (
+            <Link key={p.href} href={p.href} className={`nav-item nav-subitem${p.href === pathname ? ' active' : ''}`} aria-current={p.href === pathname ? 'page' : undefined}>
+              {p.label}
+              <Badge n={newIn([p], newCounts)} />
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Tabs between the pages of one sidebar section, e.g. Links | Resources | Pricing.
 function SubTabs({ pathname, newCounts }) {
   const group = groupFor(pathname)
   if (!group?.pages) return null
@@ -125,9 +156,10 @@ export default function Layout({ children }) {
         </button>
         <nav>
           {NAV.filter(n => n.href !== '/ask' || flags?.ask).map(item => {
+            if (item.pages) return <NavGroup key={item.href} item={item} pathname={pathname} newCounts={newCounts} />
             const { href, label, icon } = item
-            const n = pagesOf(item).reduce((sum, p) => sum + (newCounts?.[NEW_SECTIONS[p.href]?.key] || 0), 0)
-            const on = pagesOf(item).some(p => p.href === pathname)
+            const n = newIn(pagesOf(item), newCounts)
+            const on = pathname === href
             return (
               <Link
                 key={href}
