@@ -10,52 +10,42 @@ import CommandPalette from './CommandPalette'
 import ReferPanel from './ReferPanel'
 import { openReferPanel } from '../lib/referral'
 
+// The sidebar: six destinations. Pages that belong together share one entry
+// and show tabs across the top (see SubTabs), so the menu stays short while
+// every page keeps its own URL.
 const NAV = [
-  {
-    href: '/', label: 'Home',
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 6.5L8 2l6 4.5V14H10v-4H6v4H2V6.5z" stroke="currentColor" strokeWidth="1.3" fill="none"/></svg>
-  },
-  {
-    href: '/the-pad', label: 'The Pad',
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 3h12M2 6h8M2 9h10M2 12h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-  },
-  {
-    href: '/ask', label: 'Ask the Pad',
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2v-7z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M6.6 6.2a1.5 1.5 0 112 1.4c-.4.2-.6.5-.6.9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
-  },
-  {
-    href: '/resources', label: 'Resources',
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="14" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5 6h6M5 9h6M5 12h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-  },
-  {
-    href: '/recordings', label: 'Recordings',
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3"/><path d="M6.5 5.5l4 2.5-4 2.5V5.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/></svg>
-  },
-  {
-    href: '/calendar', label: 'Calendar',
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5 2v2M11 2v2M2 7h12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-  },
-  {
-    href: '/directory', label: 'Directory',
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="3" stroke="currentColor" strokeWidth="1.3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-  },
-  {
-    href: '/map', label: 'Map',
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 14s5-4.5 5-8.5A5 5 0 003 5.5C3 9.5 8 14 8 14z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><circle cx="8" cy="5.5" r="1.6" stroke="currentColor" strokeWidth="1.3"/></svg>
-  },
-  {
-    href: '/gigs', label: 'Gig Board',
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="5" width="12" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M6 5V3.5A1 1 0 017 2.5h2a1 1 0 011 1V5M2 9h12" stroke="currentColor" strokeWidth="1.3"/></svg>
-  },
-  {
-    href: '/pricing', label: 'Pricing',
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 13V8M8 13V3M13 13V6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
-  },
-  {
-    href: '/links', label: 'Links',
-    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M6.5 9.5a3.5 3.5 0 005 0l2-2a3.5 3.5 0 00-5-5L7 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M9.5 6.5a3.5 3.5 0 00-5 0l-2 2a3.5 3.5 0 005 5L9 12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-  },
+  { href: '/', label: 'Home', icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 6.5L8 2l6 4.5V14H10v-4H6v4H2V6.5z" stroke="currentColor" strokeWidth="1.3" fill="none"/></svg> },
+  { href: '/recordings', label: 'Calls', pages: [{ href: '/recordings', label: 'Recordings' }, { href: '/calendar', label: 'Calendar' }],
+    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3"/><path d="M6.5 5.5l4 2.5-4 2.5V5.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/></svg> },
+  { href: '/the-pad', label: 'The Pad', icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 3h12M2 6h8M2 9h10M2 12h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
+  { href: '/ask', label: 'Ask the Pad', icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2v-7z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M6.6 6.2a1.5 1.5 0 112 1.4c-.4.2-.6.5-.6.9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg> },
+  { href: '/directory', label: 'People', pages: [{ href: '/directory', label: 'Directory' }, { href: '/map', label: 'Map' }, { href: '/gigs', label: 'Gig Board' }],
+    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="3" stroke="currentColor" strokeWidth="1.3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
+  { href: '/resources', label: 'Library', pages: [{ href: '/resources', label: 'Resources' }, { href: '/links', label: 'Links' }, { href: '/pricing', label: 'Pricing' }],
+    icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="14" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5 6h6M5 9h6M5 12h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
 ]
+
+const pagesOf = item => item.pages || [{ href: item.href, label: item.label }]
+const groupFor = pathname => NAV.find(n => pagesOf(n).some(p => p.href === pathname))
+
+// Tabs between the pages of one sidebar entry, e.g. Recordings | Calendar.
+function SubTabs({ pathname, newCounts }) {
+  const group = groupFor(pathname)
+  if (!group?.pages) return null
+  return (
+    <nav className="subtabs" aria-label={group.label}>
+      {group.pages.map(p => {
+        const n = newCounts?.[NEW_SECTIONS[p.href]?.key] || 0
+        return (
+          <Link key={p.href} href={p.href} className={`subtab${p.href === pathname ? ' active' : ''}`} aria-current={p.href === pathname ? 'page' : undefined}>
+            {p.label}
+            {n > 0 && <span className="nav-badge" aria-label={`${n} new`}>{n > 9 ? '9+' : n}</span>}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
 
 // Which pages and recordings members open (admin Overview). One quiet call per
 // page; the database ignores repeats within 10 minutes and non-members.
@@ -134,13 +124,16 @@ export default function Layout({ children }) {
           <kbd>⌘K</kbd>
         </button>
         <nav>
-          {NAV.filter(n => n.href !== '/ask' || flags?.ask).map(({ href, label, icon }) => {
-            const n = newCounts?.[NEW_SECTIONS[href]?.key] || 0
+          {NAV.filter(n => n.href !== '/ask' || flags?.ask).map(item => {
+            const { href, label, icon } = item
+            const n = pagesOf(item).reduce((sum, p) => sum + (newCounts?.[NEW_SECTIONS[p.href]?.key] || 0), 0)
+            const on = pagesOf(item).some(p => p.href === pathname)
             return (
               <Link
                 key={href}
                 href={href}
-                className={`nav-item${pathname === href ? ' active' : ''}`}
+                className={`nav-item${on ? ' active' : ''}`}
+                aria-current={on ? 'page' : undefined}
               >
                 {icon}
                 {label}
@@ -166,6 +159,7 @@ export default function Layout({ children }) {
         </div>
       </aside>
       <main className="main">
+        <SubTabs pathname={pathname} newCounts={newCounts} />
         {children}
       </main>
       <Toaster />

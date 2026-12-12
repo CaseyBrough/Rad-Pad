@@ -19,7 +19,7 @@ export const NAV = [
     label: 'Content',
     items: [
       { id: 'announcements', label: 'Announcements', icon: 'announce' },
-      { id: 'digest', label: 'Weekly Email', icon: 'mail' },
+      { id: 'digest', label: 'Member Email', icon: 'mail' },
       { id: 'recordings', label: 'Recordings', icon: 'recording' },
       { id: 'resources', label: 'Resources', icon: 'resource' },
       { id: 'events', label: 'Events', icon: 'event' },
@@ -31,7 +31,7 @@ export const NAV = [
     items: [
       { id: 'members', label: 'Members', icon: 'member' },
       { id: 'pins', label: 'Map Pins', icon: 'pin' },
-      { id: 'community', label: 'Community', icon: 'announce' },
+      { id: 'community', label: 'Community', icon: 'chat' },
       { id: 'access', label: 'Login Access', icon: 'key', quiet: 'access' },
     ],
   },
