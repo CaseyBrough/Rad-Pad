@@ -2,6 +2,7 @@ import { supabase } from '../../../lib/supabase'
 import { sendBatch, FROM, REPLY_TO, firstName } from '../../../lib/resend'
 import { callReminderEmail } from '../../../lib/emails/memberEmails'
 import { runBlast } from '../../../lib/blastSend'
+import { buildDigest, sinceDaysFor } from '../../../lib/digest'
 
 // Blast batches can fall back to one-by-one sends (~20s).
 export const config = { maxDuration: 60 }
@@ -35,6 +36,27 @@ export default async function handler(req, res) {
     await supabase.rpc('reminder_mark', { k: secret, p_event: ev.id })
     results.push({ event: ev.id, sent: going.length })
   }
+  // The member digest, on its scheduled day (admin → Member Email). It becomes
+  // a blast, so the loop below sends its first batch within the daily cap. A
+  // round with nothing coming up and nothing new is skipped, not sent.
+  let digest = null
+  try {
+    const { data: due, error: dueError } = await supabase.rpc('cron_digest_due', { k: secret })
+    if (dueError) digest = { error: dueError.message }
+    else if (due) {
+      const mail = await buildDigest(secret, due.intro || '', sinceDaysFor(due))
+      if (mail.quiet) {
+        const { error: skipError } = await supabase.rpc('cron_digest_skip', { k: secret })
+        digest = skipError ? { error: skipError.message } : { skipped: 'nothing-new' }
+      } else {
+        const { data: created, error: createError } = await supabase.rpc('digest_send_create', { k: secret, p_subject: mail.subject, p_html: mail.html, p_text: mail.text })
+        digest = createError ? { error: createError.message } : { sendId: created?.id, total: created?.total }
+      }
+    }
+  } catch (e) {
+    digest = { error: String(e && e.message || e) }
+  }
+
   // Member email blasts: the next day's batch of any send that still has people
   // to email (the database keeps blasts under 55 emails a day). A blast error
   // never changes the reminders result.
@@ -50,5 +72,5 @@ export default async function handler(req, res) {
     blasts.push({ error: String(e && e.message || e) })
   }
 
-  return res.status(error ? 500 : 200).json({ ok: !error, results, weekly: weeklyError ? { error: weeklyError.message } : weekly, blasts })
+  return res.status(error ? 500 : 200).json({ ok: !error, results, weekly: weeklyError ? { error: weeklyError.message } : weekly, digest, blasts })
 }

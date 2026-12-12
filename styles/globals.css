@@ -1788,3 +1788,37 @@ button.btn-join { border: 0; font: inherit; font-family: var(--font-mono); font-
 .rs-shelf-head { margin-bottom: 14px; }
 .rs-shelf-head p { margin-top: 6px; font-size: 14px; color: var(--muted); }
 .gig-empty a { color: var(--cyan); }
+
+/* ── SUB-TABS: pages that share one sidebar entry (Calls, People, Library) ── */
+nav.subtabs {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 0 0 4px;
+  margin: 0 0 26px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+nav.subtabs::-webkit-scrollbar { display: none; }
+.subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  margin-bottom: -5px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+}
+.subtab:hover { color: var(--text); }
+.subtab.active { color: var(--pink); border-bottom-color: var(--pink); text-shadow: 0 0 8px var(--pink-glow-soft); }
+.subtab .nav-badge { margin-left: 2px; }
+.subtab:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; border-radius: 4px; }
+.pad-top.solo.pad-solo-bulletin { grid-template-columns: minmax(0, 760px); }
