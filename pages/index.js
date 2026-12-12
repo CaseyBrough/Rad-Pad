@@ -162,6 +162,8 @@ export default function Home() {
               <span className="lib-eyebrow"><span className="dot" />Latest call</span>
               <div className="latest-title">{latest.title}</div>
               <div className="rc-meta">{[latest.date, latest.duration, latest.host && latest.host.replace(/\.\s*$/, '')].filter(Boolean).join('  ·  ')}</div>
+              {latest.description && <p className="latest-desc">{latest.description}</p>}
+              <span className="latest-cta">Watch the replay →</span>
             </div>
           </Link>
         ) : (

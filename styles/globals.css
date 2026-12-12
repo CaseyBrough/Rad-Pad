@@ -1833,3 +1833,19 @@ nav.subtabs::-webkit-scrollbar { display: none; }
 .nav-subitem { padding: 8px 24px 8px 50px; font-size: 10.5px; }
 .nav-subitem.active { padding-left: 48px; }
 @media (prefers-reduced-motion: reduce) { .nav-chevron { transition: none; } }
+
+/* ── WIDE SCREENS: the content column grows to 1400px and stays centred
+   in the space beside the sidebar, instead of stopping at 1100px with an
+   empty strip on the right. ── */
+.main {
+  max-width: none;
+  padding-left: max(52px, calc((100vw - var(--sidebar-w) - 1400px) / 2));
+  padding-right: max(52px, calc((100vw - var(--sidebar-w) - 1400px) / 2));
+}
+@media (max-width: 768px) { .main { padding-left: 20px; padding-right: 20px; } }
+
+/* Latest call card fills its height next to the taller Up Next card. */
+.latest-card { height: 100%; }
+.latest-body { flex: 1; }
+.latest-desc { font-size: 14px; line-height: 1.6; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; margin: 0; }
+.latest-cta { margin-top: auto; padding-top: 6px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pink); }
