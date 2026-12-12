@@ -899,7 +899,7 @@ a.adm-btn { text-decoration: none; }
 /* Login Access: activity + invites */
 .adm-access-kpis { margin-bottom: 22px; }
 .adm-access-row { align-items: flex-start; }
-.adm-access-row.picked { border-color: rgba(255, 45, 120, 0.45); background: rgba(255, 45, 120, 0.04); }
+.adm-access-row.picked, .adm-row.picked { border-color: rgba(255, 45, 120, 0.45); background: rgba(255, 45, 120, 0.04); }
 .adm-check { display: flex; align-items: center; padding-top: 3px; cursor: pointer; }
 .adm-check input { width: 16px; height: 16px; accent-color: var(--pink); cursor: pointer; }
 .adm-access-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
