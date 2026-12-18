@@ -20,6 +20,7 @@ export const NAV = [
     items: [
       { id: 'announcements', label: 'Announcements', icon: 'announce' },
       { id: 'digest', label: 'Member Email', icon: 'mail' },
+      { id: 'paddies', label: 'The Paddies', icon: 'trophy' },
       { id: 'recordings', label: 'Recordings', icon: 'recording' },
       { id: 'resources', label: 'Resources', icon: 'resource' },
       { id: 'events', label: 'Events', icon: 'event' },

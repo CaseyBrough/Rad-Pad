@@ -8,6 +8,7 @@ import ApprovalsSection from '../../components/admin/ApprovalsSection'
 import AnnouncementsSection from '../../components/admin/AnnouncementsSection'
 import IntakeSection from '../../components/admin/IntakeSection'
 import DigestSection from '../../components/admin/DigestSection'
+import PaddiesSection from '../../components/admin/PaddiesSection'
 import CommunitySection from '../../components/admin/CommunitySection'
 import CallBookingsSection from '../../components/admin/CallBookingsSection'
 import ContentSection from '../../components/admin/ContentSection'
@@ -48,6 +49,7 @@ function AdminApp() {
   else if (view === 'announcements') body = <AnnouncementsSection intent={intent} clearIntent={clearIntent} />
   else if (view === 'applications') body = <IntakeSection />
   else if (view === 'digest') body = <DigestSection />
+  else if (view === 'paddies') body = <PaddiesSection />
   else if (view === 'community') body = <CommunitySection />
   else if (view === 'bookings') body = <CallBookingsSection />
   else if (view === 'members') body = <MembersSection intent={intent} clearIntent={clearIntent} />
