@@ -52,3 +52,19 @@ test('unknown award throws', () => {
 test('certificate file name is safe', () => {
   assert.equal(certificateFilename('Geet & Rebecca', paddyById('live-here')), 'Paddy-Do-You-Two-Just-Live-Here-Geet-Rebecca.jpg')
 })
+
+test('unboxing page links: slug, match rules, email button', async () => {
+  const { winnerSlug, sendBySlug, unboxUrl, SITE } = await import('../lib/paddies.js')
+  const { paddyEmail } = await import('../lib/emails/paddyEmail.js')
+  assert.equal(winnerSlug("Casey O'Farrell"), 'casey-ofarrell')
+  assert.equal(sendBySlug('geet-chahil').name, 'Geet Chahil')
+  assert.equal(unboxUrl('Geet Chahil', ['had-to-say-it', 'live-here']), `${SITE}/paddies/geet-chahil`)
+  assert.equal(unboxUrl('Geet Chahil', ['live-here']), null)
+  assert.equal(unboxUrl('Someone Else', ['live-here']), null)
+  const withLink = paddyEmail({ awards: [{ awardId: 'built-an-app' }], name: 'Dylan Smith', openUrl: `${SITE}/paddies/dylan-smith` })
+  assert.match(withLink.html, /Open your package/)
+  assert.match(withLink.html, /paddy-box\.gif/)
+  assert.match(withLink.text, /OPEN YOUR PACKAGE: https:\/\//)
+  const noLink = paddyEmail({ awards: [{ awardId: 'built-an-app' }], name: 'Dylan Smith', openUrl: 'javascript:alert(1)' })
+  assert.doesNotMatch(noLink.html, /Open your package/)
+})

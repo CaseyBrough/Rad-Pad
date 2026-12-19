@@ -1,7 +1,7 @@
 import { adminKeyOk, FROM, REPLY_TO } from '../../lib/resend'
 import { sendOne } from '../../lib/sendOne'
 import { paddyEmail } from '../../lib/emails/paddyEmail.js'
-import { paddyById, certificateFilename } from '../../lib/paddies.js'
+import { paddyById, certificateFilename, unboxUrl } from '../../lib/paddies.js'
 
 // Admin > The Paddies: emails one winner their Paddy (or Paddies), certificates attached.
 // POST { k, to, name, awards: [{ awardId, detail?, certificate? }], note?, preview? }
@@ -38,7 +38,8 @@ export default async function handler(req, res) {
   if (picks.some(p => p.detail === null) || note === null) return res.status(400).json({ error: 'too-long', message: 'A detail line or the note is too long.' })
   if (!(await adminKeyOk(b.k))) { await sleep(800); return res.status(401).json({ error: 'bad-key' }) }
 
-  const mail = paddyEmail({ awards: picks.map(p => ({ awardId: p.award.id, detail: p.detail })), name, note })
+  const openUrl = unboxUrl(name, picks.map(p => p.award.id))
+  const mail = paddyEmail({ awards: picks.map(p => ({ awardId: p.award.id, detail: p.detail })), name, note, openUrl })
   if (b.preview) return res.status(200).json({ ok: true, subject: mail.subject, html: mail.html })
   if (!process.env.RESEND_API_KEY) return res.status(503).json({ error: 'not-configured' })
 
