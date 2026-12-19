@@ -68,3 +68,18 @@ test('unboxing page links: slug, match rules, email button', async () => {
   const noLink = paddyEmail({ awards: [{ awardId: 'built-an-app' }], name: 'Dylan Smith', openUrl: 'javascript:alert(1)' })
   assert.doesNotMatch(noLink.html, /Open your package/)
 })
+
+test('jpegToPdf wraps a JPEG in a valid one-page PDF', async () => {
+  const { jpegToPdf } = await import('../lib/paddyPdf.js')
+  const fake = new Uint8Array([0xff, 0xd8, 1, 2, 3, 0xff, 0xd9])
+  const pdf = jpegToPdf(fake, { width: 1600, height: 1200 })
+  const txt = Buffer.from(pdf).toString('latin1')
+  assert.ok(txt.startsWith('%PDF-1.4'))
+  assert.match(txt, /\/MediaBox \[0 0 792 594\]/)
+  assert.match(txt, /\/Filter \/DCTDecode \/Length 7/)
+  const xref = Number(txt.match(/startxref\n(\d+)/)[1])
+  assert.equal(txt.slice(xref, xref + 4), 'xref')
+  const off = Number(txt.match(/xref\n0 7\n0000000000 65535 f \n(\d{10})/)[1])
+  assert.equal(txt.slice(off, off + 7), '1 0 obj')
+  assert.throws(() => jpegToPdf(new Uint8Array([1, 2]), { width: 1, height: 1 }), /not-jpeg/)
+})

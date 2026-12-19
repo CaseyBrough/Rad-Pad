@@ -101,11 +101,27 @@ export default function PaddyUnboxing({ name, awards }) {
     return () => { gone = true }
   }, [allShown]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  function download(c) {
+  function save(href, filename) {
     const a = document.createElement('a')
-    a.href = c.src
-    a.download = `Paddy-${c.award.id}-${winnerSlug(name)}.jpg`
+    a.href = href
+    a.download = filename
     document.body.appendChild(a); a.click(); a.remove()
+  }
+
+  const fileBase = c => `Paddy-${c.award.id}-${winnerSlug(name)}`
+
+  function downloadJpg(c) { save(c.src, `${fileBase(c)}.jpg`) }
+
+  // Print-ready PDF: the certificate redrawn at 2x (3200x2400, ~290 dpi on an 11 inch page).
+  async function downloadPdf(c) {
+    const [{ drawCertificate, CERT_W, CERT_H }, { jpegToPdf, dataUrlBytes }] = await Promise.all([
+      import('../../lib/paddyCertificate'), import('../../lib/paddyPdf'),
+    ])
+    const big = await drawCertificate({ name, award: c.award, detail: c.award.detail, scale: 2, quality: 0.92 })
+    const pdf = jpegToPdf(dataUrlBytes(big), { width: CERT_W * 2, height: CERT_H * 2 })
+    const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }))
+    save(url, `${fileBase(c)}.pdf`)
+    setTimeout(() => URL.revokeObjectURL(url), 10000)
   }
 
   const many = awards.length > 1
@@ -169,10 +185,13 @@ export default function PaddyUnboxing({ name, awards }) {
                 {certs.map(c => (
                   <div className="pd-cert" key={c.award.id}>
                     <img src={c.src} alt={`Paddy certificate: ${c.award.name}, awarded to ${name}`} />
-                    <button className="pd-btn" onClick={() => download(c)}>Download</button>
+                    <div className="pd-row">
+                      <button className="pd-btn" onClick={() => downloadPdf(c)}>Download PDF</button>
+                      <button className="pd-btn pd-btn-ghost" onClick={() => downloadJpg(c)}>Image</button>
+                    </div>
                   </div>
                 ))}
-                <p className="pd-dim">Print it. Frame it. Make it your LinkedIn banner. We can’t stop you.</p>
+                <p className="pd-dim">The PDF is print-ready. Frame it. Make it your LinkedIn banner. We can’t stop you.</p>
                 <div className="pd-script pd-pink pd-sign">The Rad Pad Awards Committee</div>
               </div>
             )}
@@ -233,6 +252,9 @@ const CSS = `
 .pd-pill{display:inline-block;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:1px;color:#00F5E4;border:1px solid rgba(0,245,228,.45);border-radius:999px;padding:7px 14px}
 .pd-btn{font-family:'Bebas Neue',Impact,sans-serif;font-size:24px;letter-spacing:1.5px;color:#0D0A0E;background:#FF2D78;border:0;border-radius:999px;padding:12px 28px;cursor:pointer;box-shadow:0 0 24px rgba(255,45,120,.6)}
 .pd-btn:hover{background:#ff4a8c}
+.pd-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pd-btn-ghost{background:transparent;color:#00F5E4;border:1px solid rgba(0,245,228,.55);box-shadow:none}
+.pd-btn-ghost:hover{background:rgba(0,245,228,.1)}
 .pd-certs{display:flex;flex-direction:column;align-items:center;gap:16px;padding-bottom:20px}
 .pd-cert{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
 .pd-cert img{width:100%;border-radius:10px;box-shadow:0 0 30px rgba(255,45,120,.35)}
