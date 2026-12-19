@@ -34,6 +34,7 @@ export default function PaddiesSection() {
   const [busy, setBusy] = useState(null)
   const [confirming, setConfirming] = useState(false)
   const [sent, setSent] = useState([])
+  const [showWinners, setShowWinners] = useState(false)
 
   useEffect(() => {
     setSent(readSent())
@@ -52,6 +53,10 @@ export default function PaddiesSection() {
   const changeAward = (i, id) => setAward(i, pickFor(id))
   const addAward = () => { const used = awards.map(a => a.awardId); const next = PADDIES.find(p => !used.includes(p.id)); if (next) { setAwards(a => [...a, pickFor(next.id)]); stale() } }
   const removeAward = i => { setAwards(a => a.filter((_, j) => j !== i)); stale() }
+
+  const sentCount = WINNER_SENDS.filter(w => sentTo(w.name, w.awards)).length
+  const allSent = sentCount === WINNER_SENDS.length
+  const winnersOpen = !allSent || showWinners
 
   const dupes = new Set(awards.map(a => a.awardId)).size !== awards.length
 
@@ -89,12 +94,18 @@ export default function PaddiesSection() {
       <PageHeader title="The Paddies" sub="Email each winner their Paddy, certificate attached. Won two? One email with both." />
 
       <div className="adm-card">
-        <div className="form-label">Winners from the call</div>
-        {WINNER_SENDS.map(w => {
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+          <div className="form-label" style={{ margin: 0 }}>Winners from the call</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className={`adm-badge${allSent ? '' : ' quiet'}`}>{allSent ? `All ${WINNER_SENDS.length} sent` : `${sentCount} of ${WINNER_SENDS.length} sent`}</span>
+            {allSent && <button className="adm-btn sm" onClick={() => setShowWinners(v => !v)}>{showWinners ? 'Hide' : 'Show'}</button>}
+          </div>
+        </div>
+        {winnersOpen && WINNER_SENDS.map(w => {
           const done = sentTo(w.name, w.awards)
           const email = emailFor(w.name)
           return (
-            <div key={w.name} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', borderTop: '1px solid var(--border)' }}>
+            <div key={w.name} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '12px 0', marginTop: 0, borderTop: '1px solid var(--border)' }}>
               <div style={{ flex: '1 1 260px' }}>
                 <b>{w.name}</b>{w.awards.length > 1 && <span className="adm-opt"> · {w.awards.length} awards</span>}
                 <div className="adm-notes-sub" style={{ margin: 0 }}>{w.awards.map(id => paddyById(id).name).join(' + ')}</div>
