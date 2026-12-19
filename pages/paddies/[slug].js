@@ -192,7 +192,7 @@ export default function PaddyUnboxing({ name, awards }) {
                   </div>
                 ))}
                 <p className="pd-dim">The PDF is print-ready. Frame it. Make it your LinkedIn banner. We can’t stop you.</p>
-                <div className="pd-script pd-pink pd-sign">The Rad Pad Awards Committee</div>
+                <div className="pd-script pd-pink pd-sign">The Rad Ones</div>
               </div>
             )}
           </section>
