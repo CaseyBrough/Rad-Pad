@@ -1,13 +1,32 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PADDIES, paddyById, certificateFilename } from '../lib/paddies.js'
+import { PADDIES, WINNER_SENDS, paddyById, certificateFilename } from '../lib/paddies.js'
 import { paddyEmail } from '../lib/emails/paddyEmail.js'
 
-test('eleven Paddies: six from the data, five voted live', () => {
-  assert.equal(PADDIES.length, 11)
-  assert.equal(PADDIES.filter(p => p.kind === 'data').length, 6)
+test('ten Paddies to send: five from the data (Asking Claude is skipped), five voted live', () => {
+  assert.equal(PADDIES.length, 10)
+  assert.equal(PADDIES.filter(p => p.kind === 'data').length, 5)
   assert.equal(PADDIES.filter(p => p.kind === 'vote').length, 5)
-  assert.equal(new Set(PADDIES.map(p => p.id)).size, 11)
+  assert.equal(paddyById('ask-claude'), null)
+})
+
+test('every award is in the send list, and every send names real awards', () => {
+  const sent = WINNER_SENDS.flatMap(w => w.awards)
+  for (const p of PADDIES) assert.ok(sent.includes(p.id), p.id)
+  for (const id of sent) assert.ok(paddyById(id), id)
+  assert.equal(WINNER_SENDS.length, 9)
+})
+
+test('two awards make one email with both, plural copy', () => {
+  const m = paddyEmail({ name: 'Geet Chahil', awards: [{ awardId: 'live-here' }, { awardId: 'had-to-say-it' }] })
+  assert.match(m.subject, /^Geet, a double shipment/)
+  assert.ok(m.html.includes('Do You Two Just Live Here?'))
+  assert.ok(m.html.includes('Somebody Had to Say It'))
+  assert.ok(m.html.includes('And you also won'))
+  assert.ok(m.html.includes('Two (2) Paddies'))
+  assert.ok(m.html.includes('Your official Paddies are attached'))
+  assert.ok(m.text.includes('AND YOU ALSO WON'))
+  assert.throws(() => paddyEmail({ name: 'X', awards: [{ awardId: 'live-here' }, { awardId: 'live-here' }] }), /duplicate-award/)
 })
 
 test('email names the winner and award, and escapes what the admin types', () => {
